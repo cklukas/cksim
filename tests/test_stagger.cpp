@@ -44,14 +44,10 @@ double curl_error(index_t n, bool primal) {
 }
 double largest_divergence(const Field<double, 3>& f, bool primal, Boundary b) {
     const auto v = f.view();
-    const auto n = f.grid().extents();
+    const double inv_h = 1 / f.grid().spacing(0);
     double worst = 0;
-    for_each(f.grid().interior(), [&](index_t i, index_t j, index_t k) {
-        const double inv_h = 1 / f.grid().spacing(0);
-        const double d = primal ? divergence_primal_at(v, i, j, k, map_index(b, i + 1, n[0]), map_index(b, j + 1, n[1]), map_index(b, k + 1, n[2]), inv_h)
-                                : divergence_dual_at(v, i, j, k, map_index(b, i - 1, n[0]), map_index(b, j - 1, n[1]), map_index(b, k - 1, n[2]), inv_h);
-        worst = std::max(worst, std::abs(d));
-    });
+    for (index_t k = 0; k < f.grid().extent(2); ++k)
+        for_each_in_plane(b, f.grid().extents(), k, [&](const Cell3& c) { worst = std::max(worst, std::abs(primal ? divergence_primal_at(v, c, inv_h) : divergence_dual_at(v, c, inv_h))); });
     return worst;
 }
 }  // namespace

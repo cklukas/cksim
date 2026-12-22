@@ -109,6 +109,22 @@ TEST("boundary: wrapping in both directions, far beyond one period") {
     }
 }
 
+TEST("planes: every cell once with its mapped neighbours") {
+    const Index<3> n{4, 1, 3};
+    for (const Boundary b : {Boundary::periodic, Boundary::clamp}) {
+        index_t count = 0;
+        bool ok = true;
+        for (index_t plane = 0; plane < n[2]; ++plane)
+            for_each_in_plane(b, n, plane, [&](const Cell3& c) {
+                ok = ok && c.i + n[0] * (c.j + n[1] * c.k) == count++ && c.k == plane;
+                ok = ok && c.im == map_index(b, c.i - 1, n[0]) && c.ip == map_index(b, c.i + 1, n[0]) && c.jm == map_index(b, c.j - 1, n[1]) && c.jp == map_index(b, c.j + 1, n[1]) && c.km == map_index(b, c.k - 1, n[2]) && c.kp == map_index(b, c.k + 1, n[2]);
+            });
+        CHECK(ok && count == 12);
+    }
+    const Cell3 h = cell_in_halo_field(0, 5, 2);
+    CHECK(h.im == -1 && h.jp == 6 && h.km == 1);
+}
+
 TEST("halo: boxes cover the padded shell exactly once") {
     const Index<3> n{4, 3, 5}, h{1, 2, 3};
     const Grid<3> g(n, {1, 1, 1}, {0, 0, 0}, h);

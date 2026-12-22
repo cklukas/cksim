@@ -8,6 +8,13 @@
 #include "cksim/field.hpp"
 #include "cksim/iterate.hpp"
 
+// Cell bodies are large and appear at several call sites, where compilers stop inlining them. That costs up to half the speed.
+#if defined(__clang__)
+#define CKSIM_INLINE_CALL [[clang::always_inline]]
+#else
+#define CKSIM_INLINE_CALL
+#endif
+
 namespace cksim {
 
 enum class Boundary {
@@ -27,9 +34,26 @@ constexpr index_t map_index(Boundary b, index_t i, index_t n) noexcept {
 // The inner part has constant distances, so the compiler sees a plain loop.
 template <class F>
 inline void for_each_with_neighbours(Boundary b, index_t n, F&& f) {
-    f(index_t{0}, map_index(b, -1, n), map_index(b, 1, n));
-    for (index_t i = 1; i < n - 1; ++i) f(i, i - 1, i + 1);
-    if (n > 1) f(n - 1, map_index(b, n - 2, n), map_index(b, n, n));
+    CKSIM_INLINE_CALL f(index_t{0}, map_index(b, -1, n), map_index(b, 1, n));
+    for (index_t i = 1; i < n - 1; ++i) { CKSIM_INLINE_CALL f(i, i - 1, i + 1); }
+    if (n > 1) { CKSIM_INLINE_CALL f(n - 1, map_index(b, n - 2, n), map_index(b, n, n)); }
+}
+
+// A cell of a 3D grid with its lower and upper neighbours along each axis.
+struct Cell3 {
+    index_t i, j, k, im, jm, km, ip, jp, kp;
+};
+// The cell with plain neighbours, for fields with a filled halo.
+constexpr Cell3 cell_in_halo_field(index_t i, index_t j, index_t k) noexcept { return {i, j, k, i - 1, j - 1, k - 1, i + 1, j + 1, k + 1}; }
+
+// f(cell) for every cell of plane k, with mapped neighbours. The usual body of one parallel chunk.
+template <class F>
+inline void for_each_in_plane(Boundary b, const Index<3>& n, index_t k, F&& f) {
+    const index_t km = map_index(b, k - 1, n[2]), kp = map_index(b, k + 1, n[2]);
+    for (index_t j = 0; j < n[1]; ++j) {
+        const index_t jm = map_index(b, j - 1, n[1]), jp = map_index(b, j + 1, n[1]);
+        for_each_with_neighbours(b, n[0], [&](index_t i, index_t im, index_t ip) { CKSIM_INLINE_CALL f(Cell3{i, j, k, im, jm, km, ip, jp, kp}); });
+    }
 }
 
 // Copies the mapped interior values into the halo of every component, corners included.

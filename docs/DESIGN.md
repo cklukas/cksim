@@ -20,7 +20,7 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 | `Grid`, `Box`, `Placement` (`grid.hpp`) | index and coordinate formulas in every solver | uniform spacing per axis, one to four axes, 64-bit indices | 52C, Stage 3 | `test_grid`: coordinates of nodes, edges and faces, rectangular shapes, invalid extents, overflow |
 | `Layout`, `FieldView`, `Field` (`field.hpp`) | plain vectors in 1D, component-major vectors in 3D | the first axis is contiguous, components follow one another | 52C, Stage 3 | `test_grid`: same address as the original index formula, undersized storage refused, no copy |
 | `for_each`, `halo_boxes` (`iterate.hpp`) | nested loops, halo loops | the first axis runs fastest | `fill_halo` | `test_grid`: every halo cell exactly once |
-| `Boundary`, `map_index`, `for_each_with_neighbours`, `fill_halo` (`boundary.hpp`) | wrap and clamp helpers | index rules only, no physical condition | wave example, Stage 3 | `test_grid`: wrap in both directions, more than one period, corners |
+| `Boundary`, `map_index`, `for_each_with_neighbours`, `for_each_in_plane`, `Cell3`, `fill_halo` (`boundary.hpp`) | wrap and clamp helpers, triple loops with six neighbour indices | index rules only, no physical condition | wave example, curls, Stage 3 | `test_grid`: wrap in both directions, more than one period, every cell once with its neighbours, corners |
 | `WorkerPool`, `parallel_for`, `parallel_reduce`, `ReduceScratch`, `CancelFlag` (`parallel.hpp`) | 16 thread helpers in 8 variants, none of which handles an exception in a worker | chunks write disjoint cells | Stage 3 | `test_parallel`: 1, 2 and 4 workers give the same bits, uneven sizes, cancellation, failure in a worker, nested use refused |
 | `StepClock`, `TimeRule`, `Observer`, `run_until` (`step.hpp`) | time loops of all solvers | fixed step. Observers read | 52C, Stage 3 | `test_step`: cadence, cancellation leaves a complete step, both time rules |
 | `kick_drift_kick` | 52C and other wave solvers | on entry the force belongs to the current position | 52C, wave example | `test_step`: second order, reversed wave fails |
@@ -42,6 +42,8 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 **Two time rules.** `start + step * dt` is the better rule. `time + dt` is what Stage 3 does. Using the other rule would change its results in the last digits, and the comparison would no longer be exact.
 
 **Curl evaluated per cell.** A caller such as Stage 3 combines a curl with damping, a material law and its own neighbour rule in one pass over memory. The whole-field versions are built from the same functions.
+
+**Forced inlining of cell bodies.** A traversal calls the body for the first, the inner and the last cell. With a large body, clang then stopped inlining, and Stage 3 ran at 60 percent of its speed. The calls carry an attribute that changes no result.
 
 **No adaptive steps, no FFT, no statistics.** CKMath has them.
 

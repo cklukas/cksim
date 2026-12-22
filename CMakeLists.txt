@@ -69,6 +69,10 @@ target_compile_options(cksim PUBLIC
 # Warnings and sanitizers for everything built here, never exported.
 add_library(cksim_private_flags INTERFACE)
 target_compile_options(cksim_private_flags INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
+# GCC 12 reports an overlap inside its own std::string operator+ that does not exist.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
+    target_compile_options(cksim_private_flags INTERFACE -Wno-restrict)
+endif()
 if(CKSIM_WERROR)
     target_compile_options(cksim_private_flags INTERFACE -Werror)
 endif()

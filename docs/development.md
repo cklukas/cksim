@@ -29,12 +29,15 @@ A sanitizer build has no `installed_consumer` test. If it lists one, the option 
 
 `.ckgit/ci.yml` runs on every push to `main`:
 
-| Job | Runner | Decides the result |
+| Job | Runner | Does |
 |---|---|---|
-| `build-test` | Linux on ARM | yes |
-| `build-test-x64` | Linux on x64 | no, skipped without a free runner |
-| `address-sanitizer`, `thread-sanitizer` | the Git server | yes |
-| `docs` | the Git server | yes |
+| `build-test` | Linux on ARM | release build, all tests |
+| `build-test-x64` | Linux on x64 | the same |
+| `address-sanitizer` | Linux on x64 | address and undefined-behavior sanitizer, all tests |
+| `thread-sanitizer` | the Git server | thread sanitizer, all tests |
+| `docs` | the Git server | this site, a broken link is an error |
+
+All jobs must pass. The address sanitizer cannot run on the server, a Raspberry Pi whose 39-bit address space is too small for it. A run therefore waits until the x64 runner is free.
 
 ```sh
 ckgit ci lint      # check the file before a push
@@ -52,7 +55,7 @@ ckdocs check --root .    # fails on a broken link or a missing code region
 
 Code in the guide is not typed into the pages. It comes from marked regions of `examples/`, which the tests compile and run. To show something new, add a region there and a check of its result.
 
-CI publishes the site after all required jobs have passed.
+CI publishes the site after all jobs have passed.
 
 ## Publishing
 

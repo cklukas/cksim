@@ -2,12 +2,13 @@
 #
 # Every push to main builds CKSim with warnings as errors, runs all tests, repeats
 # them under the address and the thread sanitizer, and builds the documentation.
-# The site is published only if all required jobs pass. CKSim needs CMake, a C++20
+# The site is published only if all jobs pass. CKSim needs CMake, a C++20
 # compiler and the standard library, so nothing is downloaded and no other project
 # is checked out.
 #
-# The x64 job is optional: without a free x64 runner it is skipped and does not
-# decide the result.
+# The address sanitizer needs the x64 runner. The kernel of the Raspberry Pi has a
+# 39-bit address space, which is too small for it with GCC and with Clang. Without
+# a free x64 runner a run stays pending.
 version: 2
 on:
   branches: [main]
@@ -32,7 +33,6 @@ jobs:
 
   - name: build-test-x64
     runs_on: [linux, x64]
-    optional: true
     steps:
       - name: configure
         script: |
@@ -47,7 +47,7 @@ jobs:
         run: ctest --test-dir "$TMPDIR/build" --parallel 2
 
   - name: address-sanitizer
-    runs_on: [primary]
+    runs_on: [linux, x64]
     steps:
       - name: build
         script: |

@@ -1,0 +1,54 @@
+# Design
+
+CKSim was extracted from the simulation programs of a research project. Those programs repeat the same infrastructure in up to 21 copies. This document says for each public part where it comes from, what it assumes, who uses it and which test must pass.
+
+"52C" is a 1D two-field simulation in a moving interval. "Stage 3" is a 3D staggered field simulation with a fourth-order Runge-Kutta step. "Stage 19C" is a Monte Carlo simulation on a 4D periodic lattice.
+
+## Rules
+
+1. **An API needs two consumers or one consumer and a test with a known answer.** Nothing is added because it might be useful.
+2. **Physics stays out.** No sign convention, material law, damping profile or acceptance criterion.
+3. **CKMath first.** If CKMath has it, use it there. If it is general mathematics and CKMath lacks it, request it there.
+4. **The arithmetic is part of the interface.** Changing the order of operations changes results of long runs. Such a change needs a version note and a new comparison with the consumers.
+5. **An independent check stays independent.** A second implementation that exists to verify a first one must not be moved onto the same library.
+6. **Errors are exceptions of one type with a code.** Inner loops are unchecked in release builds and asserted in debug builds. `at()` always checks.
+
+## Public parts
+
+| Part | Taken from | Assumptions | Used by | Acceptance test |
+|---|---|---|---|---|
+| `Grid`, `Box`, `Placement` (`grid.hpp`) | index and coordinate formulas in every solver | uniform spacing per axis, one to four axes, 64-bit indices | 52C, Stage 3 | `test_grid`: coordinates of nodes, edges and faces, rectangular shapes, invalid extents, overflow |
+| `Layout`, `FieldView`, `Field` (`field.hpp`) | plain vectors in 1D, component-major vectors in 3D | the first axis is contiguous, components follow one another | 52C, Stage 3 | `test_grid`: same address as the original index formula, undersized storage refused, no copy |
+| `for_each`, `halo_boxes` (`iterate.hpp`) | nested loops, halo loops | the first axis runs fastest | `fill_halo` | `test_grid`: every halo cell exactly once |
+| `Boundary`, `map_index`, `for_each_with_neighbours`, `fill_halo` (`boundary.hpp`) | wrap and clamp helpers | index rules only, no physical condition | wave example, Stage 3 | `test_grid`: wrap in both directions, more than one period, corners |
+| `WorkerPool`, `parallel_for`, `parallel_reduce`, `ReduceScratch`, `CancelFlag` (`parallel.hpp`) | 16 thread helpers in 8 variants, none of which handles an exception in a worker | chunks write disjoint cells | Stage 3 | `test_parallel`: 1, 2 and 4 workers give the same bits, uneven sizes, cancellation, failure in a worker, nested use refused |
+| `StepClock`, `TimeRule`, `Observer`, `run_until` (`step.hpp`) | time loops of all solvers | fixed step. Observers read | 52C, Stage 3 | `test_step`: cadence, cancellation leaves a complete step, both time rules |
+| `kick_drift_kick` | 52C and other wave solvers | on entry the force belongs to the current position | 52C, wave example | `test_step`: second order, reversed wave fails |
+| `Rk4` | at least 8 separate Runge-Kutta loops | one flat state vector | Stage 3 | `test_step`: fourth order in both components |
+| `curl_*`, `divergence_*` (`stagger.hpp`) | Stage 3 | equal spacing along all axes | Stage 3 | `test_stagger`: order, divergence of a curl near rounding, a shifted component must fail |
+| `Identity` (`identity.hpp`) | parameter comparison in two solvers | single-line keys and values | 52C, Stage 3 | `test_checkpoint`: round trip, every difference named |
+| `save_checkpoint`, `Checkpoint` (`checkpoint.hpp`) | two checkpoint implementations | POSIX, one writer per path | 52C, Stage 3 | `test_checkpoint`: split run equals whole run, damage and truncation at every part refused, interruption at every stage keeps the previous file |
+| `Checksum` (`hash.hpp`) | FNV and XXH variants | accidental damage only | checkpoints | `test_checkpoint`: published XXH64 values |
+| `peak_resident_bytes` (`resources.hpp`) | run reports | the whole process, only grows | benchmark, Stage 3 | reported in the benchmark |
+
+## Decisions
+
+**Chunks instead of one block per thread.** With one block per thread, a floating-point sum changes with the number of threads. Chunks depend on the problem alone. The price is a few atomic operations per loop.
+
+**A pool that refuses nested use.** Nested pools multiply threads without notice. Code that runs inside a chunk gets a pool of one, which runs in place and may be nested.
+
+**Runge-Kutta on a flat vector.** Both fields of Stage 3 fit into one vector with two views. The integrator then needs no knowledge of components. It allocates its three work vectors once.
+
+**Two time rules.** `start + step * dt` is the better rule. `time + dt` is what Stage 3 does. Using the other rule would change its results in the last digits, and the comparison would no longer be exact.
+
+**Curl evaluated per cell.** A caller such as Stage 3 combines a curl with damping, a material law and its own neighbour rule in one pass over memory. The whole-field versions are built from the same functions.
+
+**No adaptive steps, no FFT, no statistics.** CKMath has them.
+
+## Not included yet
+
+| Need | Condition for adding it |
+|---|---|
+| 4D neighbour tables, two-colour traversal, ensemble restart | comparison with a frozen baseline of Stage 19C |
+| Weighted grids and radial coordinates | a second radial evolution that needs them |
+| Vector instructions, GPU | a benchmark that shows the need |

@@ -1,0 +1,9 @@
+// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+#pragma once
+
+namespace cksim {
+
+const char* version() noexcept;           // project version, for example "0.1.0"
+const char* source_revision() noexcept;   // commit passed at configure time, or an empty string
+
+}  // namespace cksim

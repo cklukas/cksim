@@ -1,0 +1,16 @@
+// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Everything. Programs that care about compile time include the parts they use.
+#pragma once
+#include "cksim/boundary.hpp"
+#include "cksim/checkpoint.hpp"
+#include "cksim/error.hpp"
+#include "cksim/field.hpp"
+#include "cksim/grid.hpp"
+#include "cksim/hash.hpp"
+#include "cksim/identity.hpp"
+#include "cksim/iterate.hpp"
+#include "cksim/parallel.hpp"
+#include "cksim/resources.hpp"
+#include "cksim/stagger.hpp"
+#include "cksim/step.hpp"
+#include "cksim/version.hpp"

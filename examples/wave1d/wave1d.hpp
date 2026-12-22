@@ -22,13 +22,23 @@ struct Wave {
         const double h = u.grid().spacing(0), k = speed * speed / (h * h);
         const double* const x = u.view().data();
         double* const y = a.view().data();
-        cksim::for_each_with_neighbours(cksim::Boundary::periodic, u.grid().extent(0), [=](cksim::index_t i, cksim::index_t im, cksim::index_t ip) { y[i] = k * (x[ip] - 2 * x[i] + x[im]); });
+        cksim::for_each_with_neighbours(
+            cksim::Boundary::periodic, u.grid().extent(0),
+            [=](cksim::index_t i, cksim::index_t im, cksim::index_t ip) {
+                y[i] = k * (x[ip] - 2 * x[i] + x[im]);
+            });
     }
     void step(double dt) {
-        const auto add = [](cksim::Field<double, 1>& to, double factor, const cksim::Field<double, 1>& from) {
-            for (std::size_t i = 0; i < to.storage().size(); ++i) to.storage()[i] += factor * from.storage()[i];
+        using Line = cksim::Field<double, 1>;
+        const auto add = [](Line& to, double factor, const Line& from) {
+            for (std::size_t i = 0; i < to.storage().size(); ++i)
+                to.storage()[i] += factor * from.storage()[i];
         };
-        cksim::kick_drift_kick(dt, [&](double t) { add(v, t, a); }, [&](double t) { add(u, t, v); }, [&] { accelerate(); });
+        cksim::kick_drift_kick(
+            dt,
+            [&](double t) { add(v, t, a); },    // kick
+            [&](double t) { add(u, t, v); },    // drift
+            [&] { accelerate(); });             // new force
     }
     // #endregion step
     double energy() const {

@@ -21,10 +21,17 @@ Version 0.1.0, 22 December 2026.
 
 ## Checked
 
-Apple clang 21.0.0, CMake 4.5.1, Ninja, Apple M1 Max, macOS.
+| System | Compiler | Release, warnings as errors | Address and undefined behavior | Threads |
+|---|---|---|---|---|
+| macOS, Apple M1 Max | Apple clang 21.0.0 | 8 of 8 | 7 of 7 | 7 of 7 |
+| macOS, Apple M1 Max | GCC 16 | 8 of 8 | | |
+| Debian 13, ARM | GCC 14.2.0 | 8 of 8 | cannot run there | 7 of 7 |
+| Debian 12, x64 | GCC 12.2.0 | 8 of 8 | 7 of 7 | |
 
-- Release with warnings as errors: 8 of 8 tests pass, also with GCC 16.
-- Address and undefined-behavior sanitizers: 7 of 7 pass. Thread sanitizer: 7 of 7 pass. `installed_consumer` is left out of sanitizer builds.
+The Linux rows are repeated by the [continuous integration](development.md#continuous-integration) on every push. `installed_consumer` is left out of sanitizer builds.
+
+The comparisons below were made on macOS.
+
 - Wave example, relative error at t = 0.25: 8.47e-4 with 64 cells, 2.12e-4 with 128, 5.29e-5 with 256. Order 2.00. A wave started in the wrong direction has an error of 2.
 - 52C on CKSim against the original program in the same process: all 18 runs agree in every bit of five results and in every line of the traces, also after a stop and restart from a file. A change in the last bit of one starting value is detected.
 - Stage 3 on CKSim against the original in lockstep, 40 and 48 cells per axis, Maxwell and Born-Infeld, absorbing and periodic boundary: every bit of both fields, of the energy outflow and of all extreme values agrees, also after a restart. Sums over the lattice agree to 4e-14, because planes are added separately. A curl shifted by one cell is detected.
@@ -35,5 +42,6 @@ The full comparison, with larger grids and every saved run, belongs to the resea
 
 ## Not checked
 
-- Linux and other compilers.
+- Whether Linux gives the same bits as macOS. The tests pass there, but the mathematical functions of the system may round differently.
+- Speed with GCC. The forced inlining of cell bodies is written for Clang.
 - A power failure during a save. Interruption was tested by exceptions at every stage and by killing the process.

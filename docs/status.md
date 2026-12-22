@@ -35,7 +35,7 @@ Version 0.1.0, 22 December 2026.
 
 "Passed" means all tests: ten in a release build, nine with a sanitizer, where `installed_consumer` is left out. The [continuous integration](development.md#continuous-integration) repeats its rows on every push and publishes this page only if they pass, apart from the optional one.
 
-The comparisons below were made on macOS.
+The comparisons below were made on macOS. Commit `5505e15` passed all 24 checks of the research repository, with the same results as `2828e16`, the commit pinned there.
 
 - Wave example, relative error at t = 0.25: 8.47e-4 with 64 cells, 2.12e-4 with 128, 5.29e-5 with 256. Order 2.00. A wave started in the wrong direction has an error of 2.
 - 52C on CKSim against the original program in the same process: all 18 runs agree in every bit of five results and in every line of the traces, also after a stop and restart from a file. A change in the last bit of one starting value is detected.

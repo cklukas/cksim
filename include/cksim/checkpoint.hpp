@@ -68,6 +68,10 @@ struct SaveOptions {
 void save_checkpoint(const std::filesystem::path& path, const Identity& identity, const StepClock& clock,
                      const std::function<void(CheckpointWriter&)>& contents, const SaveOptions& options = {});
 
+// For runs that count updates instead of time, such as the chains of an ensemble. The stored time is 0.
+void save_checkpoint(const std::filesystem::path& path, const Identity& identity, std::int64_t updates,
+                     const std::function<void(CheckpointWriter&)>& contents, const SaveOptions& options = {});
+
 struct SectionInfo {
     std::string name;
     ElementType type = ElementType::u8;

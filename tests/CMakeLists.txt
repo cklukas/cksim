@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
-foreach(_name IN ITEMS grid parallel step stagger checkpoint)
+foreach(_name IN ITEMS grid parallel step stagger checkpoint sites)
     add_executable(cksim_test_${_name} test_${_name}.cpp)
     target_link_libraries(cksim_test_${_name} PRIVATE cksim::cksim cksim_private_flags)
     target_include_directories(cksim_test_${_name} PRIVATE "${PROJECT_SOURCE_DIR}/examples/wave1d")

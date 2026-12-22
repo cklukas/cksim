@@ -21,13 +21,14 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 | `Layout`, `FieldView`, `Field` (`field.hpp`) | plain vectors in 1D, component-major vectors in 3D | the first axis is contiguous, components follow one another | 52C, Stage 3 | `test_grid`: same address as the original index formula, undersized storage refused, no copy |
 | `for_each`, `halo_boxes` (`iterate.hpp`) | nested loops, halo loops | the first axis runs fastest | `fill_halo` | `test_grid`: every halo cell exactly once |
 | `Boundary`, `map_index`, `for_each_with_neighbours`, `for_each_in_plane`, `Cell3`, `fill_halo` (`boundary.hpp`) | wrap and clamp helpers, triple loops with six neighbour indices | index rules only, no physical condition | wave example, curls, Stage 3 | `test_grid`: wrap in both directions, more than one period, every cell once with its neighbours, corners |
-| `WorkerPool`, `parallel_for`, `parallel_reduce`, `ReduceScratch`, `CancelFlag` (`parallel.hpp`) | 16 thread helpers in 8 variants, none of which handles an exception in a worker | chunks write disjoint cells | Stage 3 | `test_parallel`: 1, 2 and 4 workers give the same bits, uneven sizes, cancellation, failure in a worker, nested use refused |
+| `PeriodicSites` (`sites.hpp`) | neighbour table and site order of Stage 19C | periodic along every axis, the first axis fastest, 32-bit site numbers. Neighbours up along every axis first, then down | Stage 19C | `test_sites`: all tables on unequal extents, colours, odd extent refused for two colours, overflow |
+| `WorkerPool`, `parallel_for`, `parallel_reduce`, `ReduceScratch`, `CancelFlag` (`parallel.hpp`) | 16 thread helpers in 8 variants, none of which handles an exception in a worker | chunks write disjoint cells | Stage 3, Stage 19C | `test_parallel`: 1, 2 and 4 workers give the same bits, uneven sizes, cancellation, failure in a worker, nested use refused |
 | `StepClock`, `TimeRule`, `Observer`, `run_until` (`step.hpp`) | time loops of all solvers | fixed step. Observers read | 52C, Stage 3 | `test_step`: cadence, cancellation leaves a complete step, both time rules |
 | `kick_drift_kick` | 52C and other wave solvers | on entry the force belongs to the current position | 52C, wave example | `test_step`: second order, reversed wave fails |
 | `Rk4` | at least 8 separate Runge-Kutta loops | one flat state vector | Stage 3 | `test_step`: fourth order in both components |
 | `curl_*`, `divergence_*` (`stagger.hpp`) | Stage 3 | equal spacing along all axes | Stage 3 | `test_stagger`: order, divergence of a curl near rounding, a shifted component must fail |
-| `Identity` (`identity.hpp`) | parameter comparison in two solvers | single-line keys and values | 52C, Stage 3 | `test_checkpoint`: round trip, every difference named |
-| `save_checkpoint`, `Checkpoint` (`checkpoint.hpp`) | two checkpoint implementations | POSIX, one writer per path | 52C, Stage 3 | `test_checkpoint`: split run equals whole run, damage and truncation at every part refused, interruption at every stage keeps the previous file |
+| `Identity` (`identity.hpp`) | parameter comparison in two solvers | single-line keys and values | 52C, Stage 3, Stage 19C | `test_checkpoint`: round trip, every difference named |
+| `save_checkpoint`, `Checkpoint` (`checkpoint.hpp`) | two checkpoint implementations | POSIX, one writer per path | 52C, Stage 3, Stage 19C | `test_checkpoint`: split run equals whole run, damage and truncation at every part refused, interruption at every stage keeps the previous file |
 | `Checksum` (`hash.hpp`) | FNV and XXH variants | accidental damage only | checkpoints | `test_checkpoint`: published XXH64 values |
 | `peak_resident_bytes` (`resources.hpp`) | run reports | the whole process, only grows | benchmark, Stage 3 | reported in the benchmark |
 
@@ -45,12 +46,15 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 
 **Forced inlining of cell bodies.** A traversal calls the body for the first, the inner and the last cell. With a large body, clang then stopped inlining, and Stage 3 ran at 60 percent of its speed. The calls carry an attribute that changes no result.
 
+**One file per chain.** An ensemble is a set of chains that know nothing of each other. A chain saves its random generator, its unfinished block and its number of updates into its own file, so any worker can continue it. The update count is no time, and a restart file of a chain stores time 0. The generator, the update and the measured channels stay with the experiment.
+
+**Two colours need even extents.** With an odd periodic extent two sites of the same colour touch across the boundary. `two_colour_order` refuses that instead of returning an order that breaks the update.
+
 **No adaptive steps, no FFT, no statistics.** CKMath has them.
 
 ## Not included yet
 
 | Need | Condition for adding it |
 |---|---|
-| 4D neighbour tables, two-colour traversal, ensemble restart | comparison with a frozen baseline of Stage 19C |
 | Weighted grids and radial coordinates | a second radial evolution that needs them |
 | Vector instructions, GPU | a benchmark that shows the need |

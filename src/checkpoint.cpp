@@ -232,7 +232,9 @@ void CheckpointWriter::put_bytes(std::string_view name, ElementType type, std::s
     sink_.probe("section " + std::string(name));
 }
 
-void save_checkpoint(const std::filesystem::path& path, const Identity& identity, const StepClock& clock, const std::function<void(CheckpointWriter&)>& contents, const SaveOptions& options) {
+namespace {
+void save(const std::filesystem::path& path, const Identity& identity, std::int64_t step, double time, const std::function<void(CheckpointWriter&)>& contents, const SaveOptions& options) {
+    if (step < 0) throw Error(Errc::invalid_argument, "checkpoint: the count must not be negative");
     if (path.filename().empty()) throw Error(Errc::invalid_argument, "checkpoint: the path needs a file name");
     std::filesystem::path partial = path;
     partial += ".partial";
@@ -244,8 +246,8 @@ void save_checkpoint(const std::filesystem::path& path, const Identity& identity
         std::string head(file_magic.begin(), file_magic.end());
         append(head, format_version);
         append(head, byte_order);
-        append(head, clock.step());
-        append(head, clock.time());
+        append(head, step);
+        append(head, time);
         append(head, static_cast<std::uint64_t>(text.size()));
         head += text;
         sink.write(head.data(), head.size());
@@ -276,6 +278,14 @@ void save_checkpoint(const std::filesystem::path& path, const Identity& identity
         throw;
     }
     if (options.probe) options.probe("replaced");
+}
+}  // namespace
+
+void save_checkpoint(const std::filesystem::path& path, const Identity& identity, const StepClock& clock, const std::function<void(CheckpointWriter&)>& contents, const SaveOptions& options) {
+    save(path, identity, clock.step(), clock.time(), contents, options);
+}
+void save_checkpoint(const std::filesystem::path& path, const Identity& identity, std::int64_t updates, const std::function<void(CheckpointWriter&)>& contents, const SaveOptions& options) {
+    save(path, identity, updates, 0.0, contents, options);
 }
 
 Checkpoint Checkpoint::inspect(const std::filesystem::path& path) {

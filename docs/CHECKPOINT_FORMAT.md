@@ -7,8 +7,8 @@ A file holds one complete accepted step. All numbers are little-endian. CKSim do
 | Header | 8 | `CKSIMCP` and a line feed |
 | | 4 | format version, `uint32`, 1 |
 | | 4 | `uint32` 0x01020304, shows the byte order |
-| | 8 | step number, `int64` |
-| | 8 | time, `double` |
+| | 8 | number of completed steps or updates, `int64` |
+| | 8 | time, `double`, 0 if the run counts updates only |
 | | 8 | length of the identity text, `uint64` |
 | Identity | as stated | `key=value` lines sorted by key |
 | Each section | 4 | `SECT` |

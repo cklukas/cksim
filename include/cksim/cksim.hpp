@@ -11,6 +11,7 @@
 #include "cksim/iterate.hpp"
 #include "cksim/parallel.hpp"
 #include "cksim/resources.hpp"
+#include "cksim/sites.hpp"
 #include "cksim/stagger.hpp"
 #include "cksim/step.hpp"
 #include "cksim/version.hpp"

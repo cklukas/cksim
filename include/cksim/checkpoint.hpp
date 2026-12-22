@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
-// Restart records of complete accepted steps. Format: docs/CHECKPOINT_FORMAT.md.
+// Restart records of complete accepted steps. Format: docs/reference/checkpoint-format.md.
 // Saving writes <path>.partial, reads it back, and only then replaces <path> in one step. Whatever interrupts
 // a save, <path> holds either the previous complete record or the new one.
 // Loading checks length, checksum and identity before it hands out any data, so a refused file changes nothing.
@@ -60,7 +60,7 @@ private:
 struct SaveOptions {
     bool durable = true;   // wait until the disk has the data. Turn off for scratch runs that may lose the last record
     // Test hook, called after each stage: "open", "header", "section <name>", "written", "validated", "replaced".
-    std::function<void(std::string_view)> probe;
+    std::function<void(std::string_view)> probe = {};
 };
 
 // Writes one record. `contents` adds the model's sections. The caller must not change the state meanwhile.

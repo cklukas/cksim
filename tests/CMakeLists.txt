@@ -9,6 +9,12 @@ foreach(_name IN ITEMS grid parallel step stagger checkpoint sites)
     set_tests_properties(${_name} PROPERTIES TIMEOUT 300)
 endforeach()
 
+# The code shown in docs/guide, which includes it by region.
+if(TARGET cksim_guide)
+    add_test(NAME guide COMMAND cksim_guide)
+    set_tests_properties(guide PROPERTIES TIMEOUT 300)
+endif()
+
 # Installs, moves the prefix, then configures, builds and runs examples/consumer against it.
 if(CKSIM_INSTALL AND NOT CKSIM_SANITIZE AND NOT CKSIM_SANITIZE_THREAD)
     add_test(NAME installed_consumer COMMAND "${CMAKE_COMMAND}"

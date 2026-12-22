@@ -1,3 +1,7 @@
+---
+title: Status
+description: Which work packages are done, what was tested on which system, and what was not.
+---
 # Status
 
 Version 0.1.0, 22 December 2026.
@@ -19,8 +23,8 @@ Version 0.1.0, 22 December 2026.
 
 Apple clang 21.0.0, CMake 4.5.1, Ninja, Apple M1 Max, macOS.
 
-- Release with warnings as errors: 7 of 7 tests pass.
-- Address and undefined-behavior sanitizers: 6 of 6 pass. Thread sanitizer: 6 of 6 pass. `installed_consumer` is left out of sanitizer builds.
+- Release with warnings as errors: 8 of 8 tests pass, also with GCC 16.
+- Address and undefined-behavior sanitizers: 7 of 7 pass. Thread sanitizer: 7 of 7 pass. `installed_consumer` is left out of sanitizer builds.
 - Wave example, relative error at t = 0.25: 8.47e-4 with 64 cells, 2.12e-4 with 128, 5.29e-5 with 256. Order 2.00. A wave started in the wrong direction has an error of 2.
 - 52C on CKSim against the original program in the same process: all 18 runs agree in every bit of five results and in every line of the traces, also after a stop and restart from a file. A change in the last bit of one starting value is detected.
 - Stage 3 on CKSim against the original in lockstep, 40 and 48 cells per axis, Maxwell and Born-Infeld, absorbing and periodic boundary: every bit of both fields, of the energy outflow and of all extreme values agrees, also after a restart. Sums over the lattice agree to 4e-14, because planes are added separately. A curl shifted by one cell is detected.

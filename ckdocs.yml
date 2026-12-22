@@ -1,0 +1,36 @@
+# Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+#
+# Documentation site, built by ckdocs. Preview with `ckdocs serve --root .`,
+# test with `ckdocs check --root .`. CI publishes it to ck-git Pages (.ckgit/ci.yml).
+version: 1
+site:
+  title: CKSim
+  description: Grids, fields, workers, time stepping and restart files for simulations on regular grids, as a small C++20 library.
+  footer: "© 2026 Dr. Christian Klukas. All rights reserved."
+source: docs
+home: docs/index.md
+search: true
+nav:
+  - title: Home
+    page: docs/index.md
+  - title: Start
+    page: docs/getting-started.md
+  - title: Guide
+    pages:
+      - docs/guide/fields.md
+      - docs/guide/workers.md
+      - docs/guide/time-stepping.md
+      - docs/guide/staggered-fields.md
+      - docs/guide/periodic-lattices.md
+      - docs/guide/restart-files.md
+  - title: Reference
+    pages:
+      - docs/reference/api.md
+      - docs/reference/checkpoint-format.md
+      - docs/design.md
+  - title: Project
+    pages:
+      - docs/status.md
+      - docs/development.md
+      - docs/history/work-plan.md
+      - docs/history/library-review.md

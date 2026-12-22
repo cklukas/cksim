@@ -1,3 +1,7 @@
+---
+title: Checkpoint format
+description: The restart file byte by byte, the order of saving and loading, and what a model must put in.
+---
 # Checkpoint format, version 1
 
 A file holds one complete accepted step. All numbers are little-endian. CKSim does not compile for other machines, and the byte-order entry lets any reader detect a mismatch.

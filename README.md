@@ -14,13 +14,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-| Option | Default | Effect |
-|---|---|---|
-| `CKSIM_BUILD_TESTS`, `CKSIM_BUILD_EXAMPLES`, `CKSIM_INSTALL` | on when CKSim is the top-level project | |
-| `CKSIM_BUILD_BENCHMARKS` | off | builds `benchmarks/cksim_benchmark` |
-| `CKSIM_SANITIZE` | off | address and undefined-behavior sanitizers |
-| `CKSIM_SANITIZE_THREAD` | off | thread sanitizer, in a build of its own |
-| `CKSIM_SOURCE_REVISION` | empty | text returned by `cksim::source_revision()` |
+The [documentation](docs/index.md) starts with [Get started](docs/getting-started.md), which also lists the build options. `ckdocs serve --root .` shows it as a website.
 
 ## Use
 
@@ -60,4 +54,4 @@ cksim::save_checkpoint("run.ckpt", id, clock, [&](cksim::CheckpointWriter& w) { 
 
 It does not promise a stable interface yet. Version 0.1 packages match only their exact version. Pin a commit.
 
-[docs/DESIGN.md](docs/DESIGN.md) lists every public part with its origin, assumptions, users and acceptance test. [docs/CHECKPOINT_FORMAT.md](docs/CHECKPOINT_FORMAT.md) describes the file format. [STATUS.md](STATUS.md) says what has been checked.
+[Design](docs/design.md) lists every public part with its origin, assumptions, users and acceptance test. [Checkpoint format](docs/reference/checkpoint-format.md) describes the restart file. [Status](docs/status.md) says what has been checked, and [Development](docs/development.md) how to test, document and publish a change.

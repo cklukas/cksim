@@ -17,6 +17,7 @@ int main() {
         before = e;
     }
 
+    // #region observer
     // An observer reads the state every eighth step. It cannot change it.
     wave1d::Wave w = wave1d::travelling_wave(64);
     cksim::StepClock clock(0.5 / 64);
@@ -24,5 +25,6 @@ int main() {
         std::cout << "t = " << std::setprecision(4) << c.time() << "  energy " << std::setprecision(10) << s.energy() << '\n';
     }};
     cksim::run_until<wave1d::Wave>(clock, 32, w, [](wave1d::Wave& s, const cksim::StepClock& c) { s.step(c.dt()); }, std::span(&report, 1));
+    // #endregion observer
     return 0;
 }

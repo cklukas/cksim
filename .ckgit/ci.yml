@@ -1,0 +1,80 @@
+# Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+#
+# Every push to main builds CKSim with warnings as errors, runs all tests, repeats
+# them under the address and the thread sanitizer, and builds the documentation.
+# The site is published only if all required jobs pass. CKSim needs CMake, a C++20
+# compiler and the standard library, so nothing is downloaded and no other project
+# is checked out.
+#
+# The x64 job is optional: without a free x64 runner it is skipped and does not
+# decide the result.
+version: 2
+on:
+  branches: [main]
+  workflow_dispatch: true
+env:
+  CTEST_OUTPUT_ON_FAILURE: "1"
+jobs:
+  - name: build-test
+    runs_on: [linux, arm64]
+    steps:
+      - name: configure
+        script: |
+          generator=""
+          if command -v ninja >/dev/null 2>&1; then generator="-G Ninja"; fi
+          cmake -S . -B "$TMPDIR/build" $generator -DCMAKE_BUILD_TYPE=Release \
+            -DCKSIM_WERROR=ON -DCKSIM_SOURCE_REVISION="$CKGIT_COMMIT"
+          c++ --version
+      - name: build
+        run: cmake --build "$TMPDIR/build" --parallel 4
+      - name: test
+        run: ctest --test-dir "$TMPDIR/build" --parallel 2
+
+  - name: build-test-x64
+    runs_on: [linux, x64]
+    optional: true
+    steps:
+      - name: configure
+        script: |
+          generator=""
+          if command -v ninja >/dev/null 2>&1; then generator="-G Ninja"; fi
+          cmake -S . -B "$TMPDIR/build" $generator -DCMAKE_BUILD_TYPE=Release \
+            -DCKSIM_WERROR=ON -DCKSIM_SOURCE_REVISION="$CKGIT_COMMIT"
+          c++ --version
+      - name: build
+        run: cmake --build "$TMPDIR/build" --parallel 4
+      - name: test
+        run: ctest --test-dir "$TMPDIR/build" --parallel 2
+
+  - name: address-sanitizer
+    runs_on: [primary]
+    steps:
+      - name: build
+        script: |
+          cmake -S . -B "$TMPDIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCKSIM_WERROR=ON -DCKSIM_SANITIZE=ON
+          cmake --build "$TMPDIR/build" --parallel 4
+      - name: test
+        run: ctest --test-dir "$TMPDIR/build" --parallel 2
+
+  - name: thread-sanitizer
+    runs_on: [primary]
+    steps:
+      - name: build
+        script: |
+          cmake -S . -B "$TMPDIR/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCKSIM_WERROR=ON -DCKSIM_SANITIZE_THREAD=ON
+          cmake --build "$TMPDIR/build" --parallel 4
+      - name: test
+        run: ctest --test-dir "$TMPDIR/build" --parallel 2
+
+  - name: docs
+    runs_on: [primary]
+    steps:
+      - name: site
+        script: |
+          ckdocs --version
+          ckdocs build --root "$PWD" --site-url http://rpi4:8421/cksim/ --out "$PWD/public" --strict
+pages:
+  job: docs
+  path: public

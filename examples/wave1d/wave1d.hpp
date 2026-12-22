@@ -17,6 +17,7 @@ struct Wave {
 
     Wave(cksim::index_t cells, double length, double c) : speed(c), u(cksim::Grid<1>({cells}, {length / static_cast<double>(cells)}, {0.0})), v(u.grid()), a(u.grid()) {}
 
+    // #region step
     void accelerate() {
         const double h = u.grid().spacing(0), k = speed * speed / (h * h);
         const double* const x = u.view().data();
@@ -29,6 +30,7 @@ struct Wave {
         };
         cksim::kick_drift_kick(dt, [&](double t) { add(v, t, a); }, [&](double t) { add(u, t, v); }, [&] { accelerate(); });
     }
+    // #endregion step
     double energy() const {
         const auto n = u.storage().size();
         const double h = u.grid().spacing(0);

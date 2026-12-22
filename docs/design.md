@@ -1,3 +1,7 @@
+---
+title: Design
+description: The rules for what belongs in CKSim, and for each public part its origin, assumptions, users and test.
+---
 # Design
 
 CKSim was extracted from the simulation programs of a research project. Those programs repeat the same infrastructure in up to 21 copies. This document says for each public part where it comes from, what it assumes, who uses it and which test must pass.

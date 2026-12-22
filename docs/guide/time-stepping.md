@@ -1,0 +1,38 @@
+---
+title: Time stepping
+description: Advance a state with a fixed step, observe it, stop between steps, and choose between kick-drift-kick and Runge-Kutta.
+---
+# Time stepping
+
+`StepClock` counts completed steps. `run_until` calls your function once per step until a given step count is reached.
+
+## Observe a run
+
+<<< @/examples/wave1d/main.cpp#observer{cpp} [examples/wave1d/main.cpp]
+
+An observer is called at the start and whenever the step count is a multiple of its first number. It receives the state as `const`: it can measure but not change the run.
+
+## Stop early
+
+<<< @/examples/guide/main.cpp#cancel{cpp}
+
+The flag is tested between steps, so the state always belongs to a complete step and can be saved.
+
+## Choose a step
+
+`kick_drift_kick`
+: Second order, for equations of the form $\ddot u = f(u)$. It needs one force evaluation per step and keeps the energy error bounded. On entry the force must belong to the current state, and it does again on exit. The [wave example](../getting-started.md#run-the-first-example) uses it.
+
+`Rk4`
+: The classical fourth-order Runge–Kutta method on one flat vector. All work arrays are allocated once.
+
+<<< @/examples/guide/main.cpp#rk4{cpp}
+
+Several fields can share the flat vector through [views](fields.md#views-of-existing-storage). Methods with error control belong to CKMath.
+
+## Two ways to count time
+
+| Rule | Time after n steps | Use |
+|---|---|---|
+| `TimeRule::product` | start + n · dt | the default, one rounding |
+| `TimeRule::sum` | dt added n times | only to reproduce a program that already counts this way |

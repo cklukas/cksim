@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Fixed-step evolution: a clock, a loop with read-only observers, and two field update schedules.
 // General ODE integration with error control belongs to CKMath.
 #pragma once

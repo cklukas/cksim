@@ -38,3 +38,11 @@ features:
 CKSim was extracted from the programs of a research project, which repeated this code in up to 21 copies. Every public part has either two users or a test with a known answer. The [design page](design.md) lists them.
 
 Version 0.1 does not promise a stable interface. Pin a commit.
+
+## License and citation
+
+CKSim is on [GitHub](https://github.com/cklukas/cksim) under the MIT License. You may use it, change it and pass it on, also inside closed programs, as long as the copyright notice and the license text stay with it. An installation puts the text into `share/licenses/cksim`.
+
+If CKSim contributed to published work, please cite it with these data from `CITATION.cff`, and name the commit you used:
+
+<<< @/CITATION.cff{yaml}

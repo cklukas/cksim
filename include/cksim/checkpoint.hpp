@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Restart records of complete accepted steps. Format: docs/reference/checkpoint-format.md.
 // Saving writes <path>.partial, reads it back, and only then replaces <path> in one step. Whatever interrupts
 // a save, <path> holds either the previous complete record or the new one.

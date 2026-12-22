@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Sites of a periodic lattice with tables of their nearest neighbours, for updates that visit one site at a time.
 // Which numbers live on sites or links, and how they are updated, belongs to the model.
 #pragma once

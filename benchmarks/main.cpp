@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Times the core loops. Prints one JSON object: median seconds of the repeats, rates, peak memory and checkpoint size.
 // Usage: cksim_benchmark [cells per axis = 96] [repeats = 5] [largest worker count = 4]
 #include <algorithm>

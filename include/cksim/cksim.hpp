@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Everything. Programs that care about compile time include the parts they use.
 #pragma once
 #include "cksim/boundary.hpp"

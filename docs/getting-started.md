@@ -9,6 +9,8 @@ You need CMake 3.21 or newer, a C++20 compiler and a POSIX system. There is no o
 ## Build and test
 
 ```sh
+git clone https://github.com/cklukas/cksim.git
+cd cksim
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCKSIM_WERROR=ON
 cmake --build build
 ctest --test-dir build --output-on-failure

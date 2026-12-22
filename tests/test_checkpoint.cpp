@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 #include "check.hpp"
 #include "cksim/checkpoint.hpp"
 #include "cksim/hash.hpp"

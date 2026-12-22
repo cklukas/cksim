@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Difference operators on a staggered 3D grid with one spacing for all axes.
 //   primal: differences point up,   (i + 1) - i. Edge field -> face field, face field -> cell value.
 //   dual:   differences point down, i - (i - 1). Face field -> edge field, edge field -> node value.

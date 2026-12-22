@@ -5,7 +5,7 @@ description: The plan from which CKSim was built, with its work packages, tests 
 # CKSim work plan for Claude
 
 > [!NOTE]
-> Written on 22 December 2026, before the first line of CKSim. It is kept as it was, except that local folders are replaced and links into the research repository are shown as paths. The [status page](../status.md) says what has been done since.
+> Written on 22 December 2026, before the first line of CKSim. It is kept as it was, except that local folders are replaced and links into the research repository are shown as paths. The [status page](../status.md) says what has been done since. One rule has changed: CKSim was to be published only to the owner's own Git server, and is now on GitHub too.
 
 **Decision · 22 December 2026.** Build CKSim as a separate C++20 library in the sibling folder `cksim`, alongside `ckmath` and `schwingung`. Publish only the CKSim repository to **RPi4** using `ckgit publish`. This replaces the earlier suggestion to start inside schwingung. All packages below are proposed. This document records no completed implementation or publication.
 

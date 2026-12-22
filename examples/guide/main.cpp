@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // The code shown in docs/guide. The pages include these regions, and the test `guide` runs them.
 #include <cksim/cksim.hpp>
 

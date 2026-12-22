@@ -5,7 +5,7 @@ description: The review of the research code that led to CKSim, with the divisio
 # Which simulation code belongs in CKMath?
 
 > [!NOTE]
-> A review of the research repository from 22 December 2026, before CKSim existed. It is kept as it was, except that local folders are replaced and links into the research repository are shown as paths. Its commands run in that repository, not here.
+> A review of the research repository from 22 December 2026, before CKSim existed. It is kept as it was, except that local folders are replaced and links into the research repository are shown as paths. Its commands run in that repository, not here. CKSim is now on GitHub too, not only on RPi4.
 
 22 December 2026 · Design review of schwingung `14b93f1`, research pin `ba3b5d69`, and the local CKMath development headers at HEAD `e300e58f` with uncommitted changes. This is a proposal. All solver and build sources are unchanged.
 

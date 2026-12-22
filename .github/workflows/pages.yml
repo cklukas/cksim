@@ -1,0 +1,73 @@
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
+#
+# The documentation site on GitHub Pages. ckdocs, the site generator of
+# ck-git-hosting, builds docs/ with ckdocs.yml. It is installed from the Debian
+# package of a pinned release, which must match the SHA-256 recorded here. The
+# Pages of the owner's own Git server use the same version. The site is built only
+# from a commit whose `ci` workflow passed. `--strict` fails the build on a broken
+# link or a missing code region.
+name: pages
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  CKDOCS_REPOSITORY: cklukas/ck-git-hosting
+  CKDOCS_VERSION: 1.1.1
+  CKDOCS_SHA256: a24e55aeabaa4ddad72a2e71a7f95cd87ccaec7bf33736f5917afe67beaca824
+
+jobs:
+  build:
+    name: Build the site
+    # A pull request from a fork may also come from a branch called main.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Install ckdocs
+        run: |
+          deb="$RUNNER_TEMP/ckdocs_${CKDOCS_VERSION}_amd64.deb"
+          curl --fail --location --silent --show-error --retry 3 --output "$deb" \
+            "https://github.com/$CKDOCS_REPOSITORY/releases/download/v$CKDOCS_VERSION/ckdocs_${CKDOCS_VERSION}_amd64.deb"
+          echo "$CKDOCS_SHA256  $deb" | sha256sum --check --strict
+          sudo dpkg --install "$deb"
+          ckdocs --version | grep -F "ckdocs $CKDOCS_VERSION"
+      - name: Build the site
+        run: ckdocs build --root "$PWD" --out "$RUNNER_TEMP/site" --strict
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

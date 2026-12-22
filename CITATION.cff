@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
+cff-version: 1.2.0
+message: If CKSim contributed to published work, please cite it with these data and name the commit you used.
+type: software
+title: "CKSim: grids, fields, time stepping and restart files for simulations on regular grids"
+abstract: >-
+  A small C++20 library for simulations on regular grids. It supplies grids and
+  field views, boundary index rules, a worker pool whose results do not depend on
+  the number of workers, fixed-step evolution, staggered difference operators,
+  neighbour tables of periodic lattices, and restart files that continue a run bit
+  for bit. Equations and other physics stay in the program that uses it.
+authors:
+  - family-names: Klukas
+    given-names: Christian
+version: 0.1.0
+date-released: "2026-12-22"
+license: MIT
+repository-code: https://github.com/cklukas/cksim
+url: https://cklukas.github.io/cksim/
+keywords:
+  - simulation
+  - regular grid
+  - finite differences
+  - staggered grid
+  - lattice
+  - checkpoint and restart
+  - reproducibility
+  - C++20

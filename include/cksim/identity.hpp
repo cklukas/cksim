@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // The full description of a run as sorted key-value text. A restart is accepted only if every entry agrees.
 #pragma once
 #include <concepts>

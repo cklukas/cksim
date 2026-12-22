@@ -1,12 +1,19 @@
-# Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
 #
 # Documentation site, built by ckdocs. Preview with `ckdocs serve --root .`,
-# test with `ckdocs check --root .`. CI publishes it to ck-git Pages (.ckgit/ci.yml).
+# test with `ckdocs check --root .`. CI publishes it to GitHub Pages
+# (.github/workflows/pages.yml) and to the owner's own Git server (.ckgit/ci.yml).
 version: 1
 site:
   title: CKSim
+  url: https://cklukas.github.io/cksim/
   description: Grids, fields, workers, time stepping and restart files for simulations on regular grids, as a small C++20 library.
-  footer: "© 2026 Dr. Christian Klukas. All rights reserved."
+  footer: "© 2026 Dr. Christian Klukas · MIT License"
+  links:
+    - title: GitHub
+      url: https://github.com/cklukas/cksim
+      icon: github
 source: docs
 home: docs/index.md
 search: true

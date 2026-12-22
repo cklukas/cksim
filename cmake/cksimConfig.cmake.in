@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)

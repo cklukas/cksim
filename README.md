@@ -14,7 +14,11 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The [documentation](docs/index.md) starts with [Get started](docs/getting-started.md), which also lists the build options. `ckdocs serve --root .` shows it as a website.
+```sh
+git clone https://github.com/cklukas/cksim.git
+```
+
+The [documentation](https://cklukas.github.io/cksim/) is written in [docs](docs/index.md) and starts with [Get started](docs/getting-started.md), which also lists the build options. `ckdocs serve --root .` shows it as a website.
 
 ## Use
 
@@ -55,3 +59,9 @@ cksim::save_checkpoint("run.ckpt", id, clock, [&](cksim::CheckpointWriter& w) { 
 It does not promise a stable interface yet. Version 0.1 packages match only their exact version. Pin a commit.
 
 [Design](docs/design.md) lists every public part with its origin, assumptions, users and acceptance test. [Checkpoint format](docs/reference/checkpoint-format.md) describes the restart file. [Status](docs/status.md) says what has been checked, and [Development](docs/development.md) how to test, document and publish a change.
+
+## License and citation
+
+[MIT](LICENSE). Copyright (c) 2026 Dr. Christian Klukas.
+
+If CKSim contributed to published work, please cite it with the data in [CITATION.cff](CITATION.cff) and name the commit you used.

@@ -1,4 +1,5 @@
-# Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
 foreach(_name IN ITEMS grid parallel step stagger checkpoint sites)
     add_executable(cksim_test_${_name} test_${_name}.cpp)
     target_link_libraries(cksim_test_${_name} PRIVATE cksim::cksim cksim_private_flags)
@@ -14,6 +15,10 @@ if(TARGET cksim_guide)
     add_test(NAME guide COMMAND cksim_guide)
     set_tests_properties(guide PROPERTIES TIMEOUT 300)
 endif()
+
+# License lines in every source file, and one version number in CMakeLists.txt and CITATION.cff.
+add_test(NAME metadata COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}" "-DVERSION=${PROJECT_VERSION}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/check_metadata.cmake")
 
 # Installs, moves the prefix, then configures, builds and runs examples/consumer against it.
 if(CKSIM_INSTALL AND NOT CKSIM_SANITIZE AND NOT CKSIM_SANITIZE_THREAD)

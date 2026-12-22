@@ -1,4 +1,5 @@
-# Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
@@ -14,6 +15,8 @@ set(_cksim_package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/cksim")
 install(TARGETS cksim EXPORT cksimTargets ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/include/cksim" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
     FILES_MATCHING PATTERN "*.hpp")
+# The license asks for its text to stay with every copy.
+install(FILES "${PROJECT_SOURCE_DIR}/LICENSE" DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/licenses/cksim")
 install(EXPORT cksimTargets NAMESPACE cksim:: DESTINATION "${_cksim_package_dir}")
 configure_package_config_file(
     "${PROJECT_SOURCE_DIR}/cmake/cksimConfig.cmake.in"

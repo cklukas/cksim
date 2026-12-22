@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Chunked loops on a bounded set of workers. Which cells form a chunk depends only on the problem size and the
 // chosen grain, never on the number of workers. Results therefore do not depend on it either, as long as a
 // chunk writes only to its own cells and reductions combine chunks in index order, as parallel_reduce does.

@@ -23,10 +23,10 @@ Version 0.1.0, 22 December 2026.
 
 | System | Compiler | Release, warnings as errors | Address and undefined behavior | Threads |
 |---|---|---|---|---|
-| macOS, Apple M1 Max | Apple clang 21.0.0 | 8 of 8 | 7 of 7 | 7 of 7 |
-| macOS, Apple M1 Max | GCC 16 | 8 of 8 | | |
-| Debian 13, ARM | GCC 14.2.0 | 8 of 8 | cannot run there | 7 of 7 |
-| Debian 12, x64 | GCC 12.2.0 | 8 of 8 | 7 of 7 | |
+| macOS, Apple M1 Max | Apple clang 21.0.0 | 9 of 9 | 8 of 8 | 8 of 8 |
+| macOS, Apple M1 Max | GCC 16 | 9 of 9 | | |
+| Debian 13, ARM | GCC 14.2.0 | 9 of 9 | cannot run there | 8 of 8 |
+| Debian 12, x64 | GCC 12.2.0 | 9 of 9 | 8 of 8 | |
 
 The Linux rows are repeated by the [continuous integration](development.md#continuous-integration) on every push. `installed_consumer` is left out of sanitizer builds.
 

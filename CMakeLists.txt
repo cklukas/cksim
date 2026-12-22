@@ -1,4 +1,5 @@
-# Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.21)
 
 include(CheckCXXSourceCompiles)

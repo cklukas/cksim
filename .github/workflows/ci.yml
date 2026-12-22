@@ -1,0 +1,72 @@
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
+#
+# Builds CKSim with warnings as errors and runs all tests on Linux and macOS, then
+# repeats them under the address and the thread sanitizer. CKSim needs CMake, a
+# C++20 compiler and the standard library, so nothing else is installed or checked
+# out. Compilers are named, because an image may change its default. The site is
+# published by pages.yml after this workflow has passed. .ckgit/ci.yml does the
+# same work on the owner's own Git server.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CTEST_OUTPUT_ON_FAILURE: "1"
+
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: linux-x64-gcc, os: ubuntu-24.04, cxx: g++-13}
+          - {name: linux-x64-clang, os: ubuntu-24.04, cxx: clang++-18}
+          - {name: linux-arm64-gcc, os: ubuntu-24.04-arm, cxx: g++-13}
+          - {name: macos-arm64-clang, os: macos-26, cxx: c++}
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: |
+          ${{ matrix.cxx }} --version
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_BUILD_TYPE=Release \
+            -DCKSIM_WERROR=ON -DCKSIM_SOURCE_REVISION=${{ github.sha }}
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --parallel 2
+
+  sanitize:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: address-sanitizer, option: CKSIM_SANITIZE}
+          - {name: thread-sanitizer, option: CKSIM_SANITIZE_THREAD}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: |
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=g++-13 -DCMAKE_BUILD_TYPE=Release \
+            -DCKSIM_WERROR=ON -D${{ matrix.option }}=ON
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --parallel 2

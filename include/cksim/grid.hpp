@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Geometry of a uniform rectangular grid: extents, spacing, origin, halo width and half-cell placement.
 #pragma once
 #include <array>

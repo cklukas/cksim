@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // The wave equation u'' = c^2 u_xx on a periodic interval: second differences in space, kick-drift-kick in time.
 // The model owns its equation. cksim supplies the grid, storage, boundary rule, clock and step order.
 #pragma once

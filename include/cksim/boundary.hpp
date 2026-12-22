@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Index rules at the edge of the domain. Physical boundary conditions belong to the model.
 #pragma once
 #include <algorithm>

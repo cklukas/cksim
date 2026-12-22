@@ -1,4 +1,5 @@
-// Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+// Copyright (c) 2026 Dr. Christian Klukas
+// SPDX-License-Identifier: MIT
 // Memory layout, non-owning views and owning fields.
 // The first axis is contiguous. Components are stored one after the other. Both existing storage forms
 // of the research programs, a plain 1D vector and a component-major 3D vector, are views without a copy.

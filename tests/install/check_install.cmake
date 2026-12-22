@@ -1,4 +1,5 @@
-# Copyright (c) 2026 Dr. Christian Klukas. All rights reserved.
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
 # cmake -DBUILD=... -DSOURCE=... -DWORK=... -DCONFIG=... -DGENERATOR=... -DCXX=... -P check_install.cmake
 function(run)
     execute_process(COMMAND ${ARGN} RESULT_VARIABLE code OUTPUT_VARIABLE out ERROR_VARIABLE err)
@@ -12,6 +13,11 @@ file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
 run("${CMAKE_COMMAND}" --install "${BUILD}" --config "${CONFIG}" --prefix "${WORK}/first prefix")
 file(RENAME "${WORK}/first prefix" "${WORK}/moved prefix")   # the path contains a space on purpose
+
+file(GLOB_RECURSE installed "${WORK}/moved prefix/*/licenses/cksim/LICENSE")
+if(NOT installed)
+    message(FATAL_ERROR "the license was not installed")
+endif()
 
 # No absolute path of this machine may be left in the package.
 file(GLOB_RECURSE package "${WORK}/moved prefix/*.cmake")

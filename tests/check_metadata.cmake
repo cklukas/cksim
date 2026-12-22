@@ -7,7 +7,7 @@ if(NOT cited STREQUAL "version: ${VERSION}")
 endif()
 
 set(files "${SOURCE}/CMakeLists.txt" "${SOURCE}/CITATION.cff" "${SOURCE}/ckdocs.yml" "${SOURCE}/.ckgit/ci.yml"
-    "${SOURCE}/.github/workflows/ci.yml" "${SOURCE}/.github/workflows/pages.yml")
+    "${SOURCE}/.github/workflows/ci.yml" "${SOURCE}/.github/workflows/macos.yml" "${SOURCE}/.github/workflows/pages.yml")
 foreach(dir IN ITEMS benchmarks cmake examples include src tests)
     file(GLOB_RECURSE found "${SOURCE}/${dir}/*.hpp" "${SOURCE}/${dir}/*.cpp" "${SOURCE}/${dir}/*.txt"
         "${SOURCE}/${dir}/*.cmake" "${SOURCE}/${dir}/*.cmake.in")

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 Dr. Christian Klukas
+# SPDX-License-Identifier: MIT
+#
+# The optional build on macOS. It is a workflow of its own, because GitHub's macOS
+# machines are sometimes not available for a long time. Neither `ci` nor the
+# documentation site waits for it. A newer push replaces a run that still waits.
+name: macos
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CTEST_OUTPUT_ON_FAILURE: "1"
+
+jobs:
+  build-test:
+    name: macos-arm64-clang
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: |
+          c++ --version
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCKSIM_WERROR=ON \
+            -DCKSIM_SOURCE_REVISION=${{ github.sha }}
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --parallel 2

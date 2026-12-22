@@ -38,10 +38,11 @@ Every push to `main` is built twice, on GitHub and on the owner's own Git server
 |---|---|---|
 | `linux-x64-gcc`, `linux-x64-clang` | Ubuntu 24.04 on x64 | release build with GCC 13 and Clang 18, all tests |
 | `linux-arm64-gcc` | Ubuntu 24.04 on ARM | release build with GCC 13, all tests |
-| `macos-arm64-clang` | macOS 26 on ARM | release build with Apple clang, all tests |
 | `address-sanitizer`, `thread-sanitizer` | Ubuntu 24.04 on x64 | all tests under each sanitizer |
 
-After it has passed, `.github/workflows/pages.yml` builds this site and publishes it to [GitHub Pages](https://cklukas.github.io/cksim/).
+The same tests run on macOS 26 with Apple clang in `.github/workflows/macos.yml`. That build is optional: GitHub's macOS machines are sometimes not available, so nothing waits for it.
+
+After `ci.yml` has passed, `.github/workflows/pages.yml` builds this site and publishes it to [GitHub Pages](https://cklukas.github.io/cksim/).
 
 ### The owner's Git server
 

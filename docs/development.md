@@ -10,15 +10,15 @@ Run all tests in three builds:
 
 | Build | Options | Tests |
 |---|---|---:|
-| Release | `-DCMAKE_BUILD_TYPE=Release -DCKSIM_WERROR=ON` | 9 |
-| Address and undefined behavior | the same and `-DCKSIM_SANITIZE=ON` | 8 |
-| Threads | the same and `-DCKSIM_SANITIZE_THREAD=ON` | 8 |
+| Release | `-DCMAKE_BUILD_TYPE=Release -DCKSIM_WERROR=ON` | 10 |
+| Address and undefined behavior | the same and `-DCKSIM_SANITIZE=ON` | 9 |
+| Threads | the same and `-DCKSIM_SANITIZE_THREAD=ON` | 9 |
 
 A sanitizer build has no `installed_consumer` test. If it lists one, the option did not arrive.
 
 | Test | Checks |
 |---|---|
-| `grid`, `parallel`, `step`, `stagger`, `checkpoint`, `sites` | the public parts, see [Design](design.md#public-parts) |
+| `grid`, `parallel`, `step`, `stagger`, `checkpoint`, `sites`, `random` | the public parts, see [Design](design.md#public-parts) |
 | `guide` | the code shown in the guide |
 | `metadata` | license lines, and the same version in `CITATION.cff` |
 | `installed_consumer` | an installed and moved CKSim in a separate project |

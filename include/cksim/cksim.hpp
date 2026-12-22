@@ -4,6 +4,7 @@
 #pragma once
 #include "cksim/boundary.hpp"
 #include "cksim/checkpoint.hpp"
+#include "cksim/complex.hpp"
 #include "cksim/error.hpp"
 #include "cksim/field.hpp"
 #include "cksim/grid.hpp"
@@ -11,6 +12,7 @@
 #include "cksim/identity.hpp"
 #include "cksim/iterate.hpp"
 #include "cksim/parallel.hpp"
+#include "cksim/random.hpp"
 #include "cksim/resources.hpp"
 #include "cksim/sites.hpp"
 #include "cksim/stagger.hpp"

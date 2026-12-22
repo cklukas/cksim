@@ -4,9 +4,12 @@
 #include <cksim/cksim.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <iostream>
+#include <numbers>
 #include <span>
 #include <vector>
 
@@ -62,6 +65,148 @@ void halo() {
     // v(-1, 3) is now v(7, 3), and v(4, -1) is v(4, 0)
     // #endregion halo
     check(v(-1, 3) == v(7, 3) && v(4, -1) == v(4, 0) && v(8, 8) == v(0, 7), "halo");
+}
+
+void offsets() {
+    const cksim::Grid<3> grid({8, 8, 8}, {1, 1, 1}, {0, 0, 0});
+    cksim::Field<double, 3> field(grid);
+    const auto wave = [](auto i, auto j, auto k) { return std::cos(std::numbers::pi / 4 * static_cast<double>(i + j + 2 * k)); };
+    cksim::for_each(grid.interior(), [&, v = field.view()](auto i, auto j, auto k) { v(i, j, k) = wave(i, j, k); });
+    double worst = 0;
+    const auto use = [&](const cksim::Cell3& c, double sum) {
+        const double q = 1 + std::sqrt(2.0);   // 1 + 2 cos(pi / 4), and 1 + 2 cos(pi / 2) = 1
+        worst = std::max(worst, std::abs(sum - (q * q - 1) * wave(c.i, c.j, c.k)));
+    };
+    // #region offsets
+    // steps along x, y and z to the 26 cells that share a face, an edge or a corner
+    std::vector<std::array<int, 3>> stencil;
+    for (int a = -1; a <= 1; ++a)
+        for (int b = -1; b <= 1; ++b)
+            for (int c = -1; c <= 1; ++c)
+                if (a != 0 || b != 0 || c != 0) stencil.push_back({a, b, c});
+
+    const auto u = std::as_const(field).view();
+    const auto rule = cksim::Boundary::periodic;
+    for (cksim::index_t k = 0; k < grid.extent(2); ++k)
+        cksim::for_each_in_plane(rule, grid.extents(), k, [&](const auto& cell) {
+            double sum = 0;
+            for (const auto& s : stencil)
+                sum += u(cell.x(s[0]), cell.y(s[1]), cell.z(s[2]));
+            use(cell, sum);
+        });
+    // #endregion offsets
+    check(stencil.size() == 26 && worst < 1e-13, "26 neighbours by offset");
+}
+
+void complex_values() {
+    using cksim::as_real;
+    // #region complex
+    using Complex = std::complex<double>;
+    const cksim::index_t n = 256;
+    const cksim::Grid<1> ring({n}, {1.0}, {0.0});
+    cksim::Field<Complex, 1> psi(ring);
+    const double k = 2 * std::numbers::pi * 20 / static_cast<double>(n);
+    for (cksim::index_t x = 0; x < n; ++x)
+        psi.view()(x) = std::polar(1.0, k * static_cast<double>(x));
+
+    // i dpsi/dt = -(psi(x + 1) + psi(x - 1)) / 2
+    const auto slope = [&](double, std::span<const Complex> now,
+                           std::span<Complex> rate) {
+        const cksim::FieldView<const Complex, 1> u(now, psi.layout());
+        const cksim::FieldView<Complex, 1> du(rate, psi.layout());
+        cksim::for_each_with_neighbours(
+            cksim::Boundary::periodic, n, [&](auto x, auto left, auto right) {
+                const Complex sum = u(left) + u(right);
+                du(x) = {-sum.imag() / 2, sum.real() / 2};   // i sum / 2
+            });
+    };
+    cksim::ComplexRk4 method(psi.storage().size());
+    cksim::WorkerPool pool(1);
+    cksim::StepClock clock(0.05);
+    cksim::run_until(clock, 400, psi, [&](auto& f, const cksim::StepClock& c) {
+        method.step(f.storage(), c.time(), c.dt(), pool, slope);
+    });
+    // #endregion complex
+    double worst = 0;
+    for (cksim::index_t x = 0; x < n; ++x) worst = std::max(worst, std::abs(psi.view()(x) - std::polar(1.0, k * static_cast<double>(x) + std::cos(k) * clock.time())));
+    check(worst < 1e-5, "complex wave on a ring");
+
+    const char* const file = "guide-complex.ckpt";
+    const auto id = cksim::Identity().set("model", "ring");
+    // #region complex-restart
+    cksim::save_checkpoint(file, id, clock, [&](cksim::CheckpointWriter& out) {
+        out.put("psi", psi.storage());
+    });
+    cksim::Field<Complex, 1> resumed(ring);
+    cksim::Checkpoint::open(file, id).get("psi", resumed.storage());
+    // #endregion complex-restart
+    check(std::ranges::equal(psi.storage(), resumed.storage()), "complex field from a restart file");
+    std::remove(file);
+
+    double norm = 0;
+    // #region as-real
+    for (const double part : as_real(psi.storage())) norm += part * part;
+    // #endregion as-real
+    check(std::abs(norm / static_cast<double>(n) - 1) < 1e-6, "complex field as real numbers");
+}
+
+void norm_of_a_wave() {
+    // #region norm
+    const double frequency = 1.0;    // the largest one that matters in the model
+    const double duration = 1000;    // time to simulate
+    const double loss = 1e-6;        // accepted relative loss of the squared norm
+    const double dt =
+        std::pow(72 * loss / (duration * std::pow(frequency, 6)), 1.0 / 5);
+    // dt is 0.037
+    // #endregion norm
+    std::vector<std::complex<double>> psi{1.0};
+    cksim::ComplexRk4 method(1);
+    cksim::WorkerPool pool(1);
+    const auto steps = static_cast<int>(std::ceil(duration / dt));
+    for (int s = 0; s < steps; ++s)
+        method.step(psi, 0, duration / steps, pool, [&](double, std::span<const std::complex<double>> now, std::span<std::complex<double>> rate) {
+            rate[0] = {frequency * now[0].imag(), -frequency * now[0].real()};
+        });
+    const double lost = 1 - std::norm(psi[0]);
+    check(std::abs(dt - 0.037) < 5e-4 && std::abs(lost / loss - 1) < 0.01, "step chosen for a given loss of norm");
+}
+
+void random_field() {
+    cksim::WorkerPool pool(4), one(1);
+    const cksim::Grid<3> grid({32, 32, 32}, {1, 1, 1}, {0, 0, 0});
+    const auto fill = [&](cksim::WorkerPool& workers) {
+        cksim::Field<double, 3> noise(grid);
+        const auto v = noise.view();
+        // #region random
+        const cksim::SiteRandom random(47108);   // the seed
+        const auto n = grid.extents();
+        cksim::parallel_for(workers, n[2], 1, [&](cksim::Range planes, int) {
+            for (auto k = planes.begin; k < planes.end; ++k)
+                for (cksim::index_t j = 0; j < n[1]; ++j)
+                    for (cksim::index_t i = 0; i < n[0]; ++i) {
+                        auto r = random.at(grid.number({i, j, k}));
+                        v(i, j, k) = 0.1 * r.normal();
+                    }
+        });
+        // #endregion random
+        return noise;
+    };
+    const auto a = fill(pool), b = fill(one);
+    double sum = 0;
+    for (const double x : a.storage()) sum += x * x;
+    check(std::ranges::equal(a.storage(), b.storage()) && std::abs(sum / 32768 - 0.01) < 5e-4, "random field, same with one and four workers");
+
+    const cksim::StepClock clock(0.1);
+    const cksim::index_t site = 5;
+    // #region stream
+    const cksim::SiteRandom random(47108);
+    // stream 0 is the noise above, so the kicks of step n use stream n + 1
+    auto r = random.at(site, clock.step() + 1);
+    const double kick = r.normal();
+    const bool accepted = r.uniform() < 0.5;
+    // #endregion stream
+    auto again = random.at(site, 1);
+    check(kick == again.normal() && accepted == (again.uniform() < 0.5) && kick != random.at(site).normal(), "one stream per step");
 }
 
 double sum_of_squares(cksim::WorkerPool& pool, cksim::index_t n) {
@@ -242,6 +387,10 @@ int main() {
     grid_and_field();
     existing_storage();
     halo();
+    offsets();
+    complex_values();
+    norm_of_a_wave();
+    random_field();
     cksim::WorkerPool one(1), four(4);
     const double sum = sum_of_squares(four, 100001);
     check(sum == sum_of_squares(one, 100001) && std::abs(sum / 100001 - (0.5 - std::sin(2.0) / 4)) < 1e-4, "same sum with one and four workers");

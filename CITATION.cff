@@ -8,8 +8,8 @@ abstract: >-
   A small C++20 library for simulations on regular grids. It supplies grids and
   field views, boundary index rules, a worker pool whose results do not depend on
   the number of workers, fixed-step evolution, staggered difference operators,
-  neighbour tables of periodic lattices, and restart files that continue a run bit
-  for bit. Equations and other physics stay in the program that uses it.
+  neighbour tables of periodic lattices, random numbers keyed by site, and restart
+  files that continue a run bit for bit. Equations and other physics stay in the program that uses it.
 authors:
   - family-names: Klukas
     given-names: Christian

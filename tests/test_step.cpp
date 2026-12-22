@@ -4,6 +4,8 @@
 #include "cksim/step.hpp"
 #include "wave1d.hpp"
 
+#include <algorithm>
+#include <complex>
 #include <type_traits>
 
 using namespace cksim;
@@ -111,6 +113,52 @@ TEST("rk4: fourth order on an oscillator with a driven term, identical for one, 
     std::vector<double> y(3);
     Rk4 rk(4);
     CHECK_ERROR(invalid_argument, rk.step(y, 0, 1, pool, rhs));
+}
+
+TEST("complex Runge-Kutta: the same bits as real and imaginary parts in a real vector, for every number of workers") {
+    using C = std::complex<double>;
+    constexpr std::size_t n = 40001;   // more than one chunk
+    const auto start = [](std::size_t m) { return C(std::sin(0.1 * static_cast<double>(m)), std::cos(0.3 * static_cast<double>(m))); };
+    std::vector<double> pairs(2 * n);
+    for (std::size_t m = 0; m < n; ++m) { pairs[2 * m] = start(m).real(); pairs[2 * m + 1] = start(m).imag(); }
+    WorkerPool one(1);
+    Rk4 real(2 * n);
+    for (int s = 0; s < 5; ++s)   // du/dt = i u(x + 1)
+        real.step(pairs, 0, 0.1, one, [](double, std::span<const double> y, std::span<double> out) {
+            for (std::size_t m = 0; m < n; ++m) { const std::size_t q = 2 * ((m + 1) % n); out[2 * m] = -y[q + 1]; out[2 * m + 1] = y[q]; }
+        });
+    for (int workers : {1, 4}) {
+        WorkerPool pool(workers);
+        std::vector<C> u(n);
+        for (std::size_t m = 0; m < n; ++m) u[m] = start(m);
+        ComplexRk4 method(n);
+        for (int s = 0; s < 5; ++s)
+            method.step(u, 0, 0.1, pool, [](double, std::span<const C> y, std::span<C> out) {
+                for (std::size_t m = 0; m < n; ++m) { const C v = y[(m + 1) % n]; out[m] = C(-v.imag(), v.real()); }
+            });
+        CHECK(std::ranges::equal(as_real(std::span(u)), pairs));
+        CHECK_ERROR(invalid_argument, method.step(std::span(u).first(n - 1), 0, 0.1, pool, [](double, std::span<const C>, std::span<C>) {}));
+    }
+}
+
+TEST("Runge-Kutta: norm and phase of a wave change by the documented amounts") {
+    using C = std::complex<double>;
+    WorkerPool pool(1);
+    for (double angle : {0.05, 0.1, 0.2}) {   // frequency times step
+        std::vector<C> u{1.0};
+        ComplexRk4 method(1);
+        constexpr int steps = 1000;
+        for (int s = 0; s < steps; ++s) method.step(u, 0, angle, pool, [](double, std::span<const C> y, std::span<C> out) { out[0] = C(-y[0].imag(), y[0].real()); });
+        CHECK_NEAR((1 - std::norm(u[0])) / (steps * std::pow(angle, 6) / 72), 1.0, 0.02);
+        const double phase = std::arg(u[0] * std::polar(1.0, -steps * angle));
+        CHECK_NEAR(-phase / (steps * std::pow(angle, 5) / 120), 1.0, 0.02);
+    }
+    for (double angle : {2.8, 2.86}) {   // on both sides of the limit 2 sqrt(2) = 2.828
+        std::vector<C> u{1.0};
+        ComplexRk4 method(1);
+        for (int s = 0; s < 1000; ++s) method.step(u, 0, angle, pool, [](double, std::span<const C> y, std::span<C> out) { out[0] = C(-y[0].imag(), y[0].real()); });
+        CHECK((std::norm(u[0]) < 1) == (angle < 2 * std::sqrt(2.0)));
+    }
 }
 
 int main() { return test::run(); }

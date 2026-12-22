@@ -43,3 +43,11 @@ There are two ways to use them:
    <<< @/examples/guide/main.cpp#halo{cpp}
 
 2. **Without a halo.** `for_each_with_neighbours` (1D) and `for_each_in_plane` (3D) hand every cell the mapped indices of its neighbours. The [staggered fields](staggered-fields.md) use this form.
+
+### Neighbours by offset
+
+`for_each_in_plane` hands out a `Cell3` with the indices `i`, `j`, `k` of the cell and `im` to `kp` of its neighbours. If your stencil is a list of offsets, ask for them by number. `cell.x(-1)` is `im`, `cell.x(0)` is `i` and `cell.x(1)` is `ip`:
+
+<<< @/examples/guide/main.cpp#offsets{cpp}
+
+Offsets reach one cell. A wider stencil needs a halo.

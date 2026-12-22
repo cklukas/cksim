@@ -28,7 +28,24 @@ The flag is tested between steps, so the state always belongs to a complete step
 
 <<< @/examples/guide/main.cpp#rk4{cpp}
 
-Several fields can share the flat vector through [views](fields.md#views-of-existing-storage). Methods with error control belong to CKMath.
+Several fields can share the flat vector through [views](fields.md#views-of-existing-storage). `ComplexRk4` does the same for [complex values](complex-values.md). Methods with error control belong to CKMath.
+
+## Runge-Kutta and waves
+
+`Rk4` does not conserve the norm of a wave. With the frequency $\omega$ and the step $\Delta t$ it changes these amounts per step:
+
+| Quantity | Change per step |
+|---|---|
+| squared norm | falls by the fraction $(\omega\,\Delta t)^6/72$ |
+| phase | lags by $(\omega\,\Delta t)^5/120$ |
+
+Over a time $T$ the squared norm loses the fraction $T\omega^6\Delta t^5/72$. Choose the step from the loss you accept:
+
+<<< @/examples/guide/main.cpp#norm{cpp}
+
+Half the step loses 32 times less. Above $\omega\,\Delta t = 2\sqrt 2$ the wave grows without limit. That bound holds for the largest frequency the grid can carry, even if your waves are slower.
+
+For $\ddot u = f(u)$, `kick_drift_kick` avoids the steady loss.
 
 ## Two ways to count time
 

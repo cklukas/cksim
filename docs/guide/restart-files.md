@@ -16,6 +16,8 @@ The `Identity` must name everything that changes the numbers: model, parameters,
 
 <<< @/examples/guide/main.cpp#load{cpp}
 
+`get` reads into a span or a `std::vector` that already has the right length. `record.vector<double>("u")` returns a new vector instead.
+
 `observe_start = false` keeps observers from measuring the saved step twice.
 
 ## What is refused
@@ -36,6 +38,6 @@ All tests run before any data is handed out. A refused file changes nothing in y
 A save writes `<path>.partial`, reads it back and then replaces `<path>` in one step. If it is interrupted, the previous file is still there. By default it also waits until the disk has the data. `SaveOptions{.durable = false}` skips that for scratch runs.
 
 > [!TIP]
-> Easily forgotten: running sums, random generators, moving windows, unfinished measurement blocks, and reference values taken at the start.
+> Easily forgotten: running sums, random generators with a state, moving windows, unfinished measurement blocks, and reference values taken at the start.
 
 The [format](../reference/checkpoint-format.md) is documented byte by byte.

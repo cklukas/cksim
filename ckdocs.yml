@@ -27,8 +27,10 @@ nav:
       - docs/guide/fields.md
       - docs/guide/workers.md
       - docs/guide/time-stepping.md
+      - docs/guide/complex-values.md
       - docs/guide/staggered-fields.md
       - docs/guide/periodic-lattices.md
+      - docs/guide/random-numbers.md
       - docs/guide/restart-files.md
   - title: Reference
     pages:

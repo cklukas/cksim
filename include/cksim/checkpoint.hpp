@@ -16,6 +16,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "cksim/complex.hpp"
 #include "cksim/error.hpp"
 #include "cksim/identity.hpp"
 #include "cksim/step.hpp"
@@ -33,21 +34,25 @@ constexpr ElementType element_type() {
     else if constexpr (std::is_integral_v<U> && !std::is_same_v<U, bool> && sizeof(U) == 8) return std::is_signed_v<U> ? ElementType::i64 : ElementType::u64;
     else if constexpr (std::is_integral_v<U> && sizeof(U) == 4) return std::is_signed_v<U> ? ElementType::i32 : ElementType::u32;
     else if constexpr (std::is_same_v<U, unsigned char> || std::is_same_v<U, char> || std::is_same_v<U, std::byte>) return ElementType::u8;
-    else static_assert(!sizeof(U), "checkpoint sections hold double, float, 32- or 64-bit integers, or bytes");
+    else static_assert(!sizeof(U), "checkpoint sections hold double, float, complex values of these, 32- or 64-bit integers, or bytes");
 }
 class File;
 class Sink;
 }  // namespace detail
 
 // Handed to the caller's callback while a record is written. Section names must be unique.
+// Complex values are stored as twice as many real ones, real part first.
 class CheckpointWriter {
 public:
     template <class T>
-    void put(std::string_view name, std::span<T> values) { put_bytes(name, detail::element_type<T>(), sizeof(T), values.size(), values.data()); }
+    void put(std::string_view name, std::span<T> values) {
+        if constexpr (is_complex<std::remove_cv_t<T>>) put(name, as_real(values));
+        else put_bytes(name, detail::element_type<T>(), sizeof(T), values.size(), values.data());
+    }
     template <class T>
     void put(std::string_view name, const std::vector<T>& values) { put(name, std::span<const T>(values)); }
     template <class T>
-        requires std::is_arithmetic_v<T>
+        requires(std::is_arithmetic_v<T> || is_complex<T>)
     void put(std::string_view name, const T& value) { put(name, std::span<const T>(&value, 1)); }
 
 private:
@@ -99,8 +104,12 @@ public:
     template <class T>
     void get(std::string_view name, std::span<T> out) const {
         static_assert(!std::is_const_v<T>);
-        read_bytes(name, detail::element_type<T>(), sizeof(T), out.size(), out.data());
+        if constexpr (is_complex<T>) get(name, as_real(out));
+        else read_bytes(name, detail::element_type<T>(), sizeof(T), out.size(), out.data());
     }
+    // The vector must have the right length already. It is not resized, because views may point into it.
+    template <class T>
+    void get(std::string_view name, std::vector<T>& out) const { get(name, std::span<T>(out)); }
     template <class T>
     T value(std::string_view name) const {
         T v{};
@@ -109,7 +118,7 @@ public:
     }
     template <class T>
     std::vector<T> vector(std::string_view name) const {
-        std::vector<T> v(static_cast<std::size_t>(find(name).count));
+        std::vector<T> v(static_cast<std::size_t>(find(name).count) / (is_complex<T> ? 2 : 1));
         get(name, std::span<T>(v));
         return v;
     }

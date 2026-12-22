@@ -9,13 +9,15 @@ description: Every public header with its main names, and all error codes.
 | Header | Names | Guide |
 |---|---|---|
 | [grid.hpp](../../include/cksim/grid.hpp) | `Grid`, `Box`, `Index`, `index_t`, `Placement`, `edge_placement`, `face_placement`, `node_placement`, `cell_placement` | [Grids and fields](../guide/fields.md) |
+| [complex.hpp](../../include/cksim/complex.hpp) | `as_real`, `is_complex` | [Complex values](../guide/complex-values.md) |
 | [field.hpp](../../include/cksim/field.hpp) | `Field`, `FieldView`, `Layout` | [Grids and fields](../guide/fields.md) |
 | [iterate.hpp](../../include/cksim/iterate.hpp) | `for_each`, `halo_boxes` | [Grids and fields](../guide/fields.md) |
 | [boundary.hpp](../../include/cksim/boundary.hpp) | `Boundary`, `wrap_index`, `map_index`, `for_each_with_neighbours`, `for_each_in_plane`, `Cell3`, `cell_in_halo_field`, `fill_halo` | [Grids and fields](../guide/fields.md#boundaries) |
 | [parallel.hpp](../../include/cksim/parallel.hpp) | `WorkerPool`, `Range`, `parallel_for`, `parallel_reduce`, `ReduceScratch`, `CancelFlag`, `chunk_count`, `chunk_range` | [Workers](../guide/workers.md) |
-| [step.hpp](../../include/cksim/step.hpp) | `StepClock`, `TimeRule`, `Observer`, `run_until`, `RunOptions`, `RunEnd`, `kick_drift_kick`, `Rk4` | [Time stepping](../guide/time-stepping.md) |
+| [step.hpp](../../include/cksim/step.hpp) | `StepClock`, `TimeRule`, `Observer`, `run_until`, `RunOptions`, `RunEnd`, `kick_drift_kick`, `Rk4`, `ComplexRk4` | [Time stepping](../guide/time-stepping.md) |
 | [stagger.hpp](../../include/cksim/stagger.hpp) | `curl_primal`, `curl_dual`, `curl_primal_at`, `curl_dual_at`, `divergence_primal_at`, `divergence_dual_at`, `uniform_spacing` | [Staggered fields](../guide/staggered-fields.md) |
 | [sites.hpp](../../include/cksim/sites.hpp) | `PeriodicSites` | [Periodic lattices](../guide/periodic-lattices.md) |
+| [random.hpp](../../include/cksim/random.hpp) | `SiteRandom`, `RandomSequence`, `philox4x32`, `unit_interval` | [Random numbers](../guide/random-numbers.md) |
 | [identity.hpp](../../include/cksim/identity.hpp) | `Identity` | [Restart files](../guide/restart-files.md) |
 | [checkpoint.hpp](../../include/cksim/checkpoint.hpp) | `save_checkpoint`, `Checkpoint`, `CheckpointWriter`, `SaveOptions`, `SectionInfo`, `ElementType` | [Restart files](../guide/restart-files.md) |
 | [hash.hpp](../../include/cksim/hash.hpp) | `Checksum`, `checksum`, `hex` | |

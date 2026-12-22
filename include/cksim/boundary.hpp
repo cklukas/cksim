@@ -4,6 +4,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 
 #include "cksim/field.hpp"
@@ -43,6 +44,17 @@ inline void for_each_with_neighbours(Boundary b, index_t n, F&& f) {
 // A cell of a 3D grid with its lower and upper neighbours along each axis.
 struct Cell3 {
     index_t i, j, k, im, jm, km, ip, jp, kp;
+
+    // The index at offset -1, 0 or 1 along an axis, for stencils given as a list of offsets.
+    constexpr index_t x(int d) const noexcept { return pick(d, im, i, ip); }
+    constexpr index_t y(int d) const noexcept { return pick(d, jm, j, jp); }
+    constexpr index_t z(int d) const noexcept { return pick(d, km, k, kp); }
+
+private:
+    static constexpr index_t pick(int d, index_t below, index_t here, index_t above) noexcept {
+        assert(d >= -1 && d <= 1);
+        return d < 0 ? below : d > 0 ? above : here;
+    }
 };
 // The cell with plain neighbours, for fields with a filled halo.
 constexpr Cell3 cell_in_halo_field(index_t i, index_t j, index_t k) noexcept { return {i, j, k, i - 1, j - 1, k - 1, i + 1, j + 1, k + 1}; }

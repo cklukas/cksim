@@ -6,7 +6,7 @@ description: The rules for what belongs in CKSim, and for each public part its o
 
 CKSim was extracted from the simulation programs of a research project. Those programs repeat the same infrastructure in up to 21 copies. This document says for each public part where it comes from, what it assumes, who uses it and which test must pass.
 
-"52C" is a 1D two-field simulation in a moving interval. "Stage 3" is a 3D staggered field simulation with a fourth-order Runge-Kutta step. "Stage 19C" is a Monte Carlo simulation on a 4D periodic lattice.
+"52C" is a 1D two-field simulation in a moving interval. "Stage 3" is a 3D staggered field simulation with a fourth-order Runge-Kutta step. "Stage 19C" is a Monte Carlo simulation on a 4D periodic lattice. "Stage 20E" moves two-component waves on a 3D periodic lattice. It was written directly on CKSim and led to `Cell3::x`, `ComplexRk4`, `SiteRandom` and complex values in restart files.
 
 ## Rules
 
@@ -25,11 +25,14 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 | `Layout`, `FieldView`, `Field` (`field.hpp`) | plain vectors in 1D, component-major vectors in 3D | the first axis is contiguous, components follow one another | 52C, Stage 3 | `test_grid`: same address as the original index formula, undersized storage refused, no copy |
 | `for_each`, `halo_boxes` (`iterate.hpp`) | nested loops, halo loops | the first axis runs fastest | `fill_halo` | `test_grid`: every halo cell exactly once |
 | `Boundary`, `map_index`, `for_each_with_neighbours`, `for_each_in_plane`, `Cell3`, `fill_halo` (`boundary.hpp`) | wrap and clamp helpers, triple loops with six neighbour indices | index rules only, no physical condition | wave example, curls, Stage 3 | `test_grid`: wrap in both directions, more than one period, every cell once with its neighbours, corners |
+| `Cell3::x`, `y`, `z` | three small arrays per cell in Stage 20E | offsets -1, 0 and 1 | rewritten Stage 20E, same bits | `test_grid`: 26 neighbours of a plane wave against its exact factor |
+| `as_real` (`complex.hpp`) | pairs of real numbers in Stage 20E | storage is allocated as complex | `ComplexRk4`, checkpoints | `test_step`, `test_checkpoint`: same bits as pairs |
 | `PeriodicSites` (`sites.hpp`) | neighbour table and site order of Stage 19C | periodic along every axis, the first axis fastest, 32-bit site numbers. Neighbours up along every axis first, then down | Stage 19C | `test_sites`: all tables on unequal extents, colours, odd extent refused for two colours, overflow |
 | `WorkerPool`, `parallel_for`, `parallel_reduce`, `ReduceScratch`, `CancelFlag` (`parallel.hpp`) | 16 thread helpers in 8 variants, none of which handles an exception in a worker | chunks write disjoint cells | Stage 3, Stage 19C | `test_parallel`: 1, 2 and 4 workers give the same bits, uneven sizes, cancellation, failure in a worker, nested use refused |
 | `StepClock`, `TimeRule`, `Observer`, `run_until` (`step.hpp`) | time loops of all solvers | fixed step. Observers read | 52C, Stage 3 | `test_step`: cadence, cancellation leaves a complete step, both time rules |
 | `kick_drift_kick` | 52C and other wave solvers | on entry the force belongs to the current position | 52C, wave example | `test_step`: second order, reversed wave fails |
-| `Rk4` | at least 8 separate Runge-Kutta loops | one flat state vector | Stage 3 | `test_step`: fourth order in both components |
+| `Rk4`, `ComplexRk4` | at least 8 separate Runge-Kutta loops | one flat state vector | Stage 3, Stage 20E | `test_step`: fourth order in both components, complex state equals pairs of real numbers, loss of norm and phase of a wave against the formula |
+| `SiteRandom`, `RandomSequence` (`random.hpp`) | separate generators in several programs | sites and streams below 2^48, not for cryptography | none yet | `test_random`: published values of Philox 4x32-10, distribution, no correlation between neighbours, same field for every order and number of workers |
 | `curl_*`, `divergence_*` (`stagger.hpp`) | Stage 3 | equal spacing along all axes | Stage 3 | `test_stagger`: order, divergence of a curl near rounding, a shifted component must fail |
 | `Identity` (`identity.hpp`) | parameter comparison in two solvers | single-line keys and values | 52C, Stage 3, Stage 19C | `test_checkpoint`: round trip, every difference named |
 | `save_checkpoint`, `Checkpoint` (`checkpoint.hpp`) | two checkpoint implementations | POSIX, one writer per path | 52C, Stage 3, Stage 19C | `test_checkpoint`: split run equals whole run, damage and truncation at every part refused, interruption at every stage keeps the previous file |
@@ -53,6 +56,10 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 **One file per chain.** An ensemble is a set of chains that know nothing of each other. A chain saves its random generator, its unfinished block and its number of updates into its own file, so any worker can continue it. The update count is no time, and a restart file of a chain stores time 0. The generator, the update and the measured channels stay with the experiment.
 
 **Two colours need even extents.** With an odd periodic extent two sites of the same colour touch across the boundary. `two_colour_order` refuses that instead of returning an order that breaks the update.
+
+**Random numbers from a counter.** A generator with a state gives other numbers when the order of the sites changes. That would break the promise about workers. Philox computes them from seed, site and stream, so there is no state to share or to save. CKMath leaves random numbers to its callers on purpose, so they are here. Stage 19C keeps its own generator, because its results depend on it.
+
+**Complex numbers stay complex.** C++ allows a complex array to be read as real numbers, but not the reverse. `ComplexRk4` therefore owns complex work arrays and updates them as real numbers, which keeps the arithmetic of `Rk4`.
 
 **No adaptive steps, no FFT, no statistics.** CKMath has them.
 

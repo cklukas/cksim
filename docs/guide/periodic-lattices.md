@@ -20,4 +20,4 @@ An ensemble is a set of chains that know nothing of each other. Give each chain 
 
 <<< @/examples/guide/main.cpp#chain{cpp}
 
-The number of updates is not a time. This form of `save_checkpoint` stores the count and leaves the time at 0. Save the state of the random generator, the field and any unfinished measurement block. Everything else about [restart files](restart-files.md) applies unchanged.
+The number of updates is not a time. This form of `save_checkpoint` stores the count and leaves the time at 0. Save the field, any unfinished measurement block and the state of the random generator. [`SiteRandom`](random-numbers.md) has no state to save. Everything else about [restart files](restart-files.md) applies unchanged.

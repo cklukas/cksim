@@ -108,6 +108,13 @@ public:
         return x;
     }
 
+    // Number of an interior cell, first axis fastest, halo not counted. PeriodicSites numbers its sites the same way.
+    index_t number(const Index<Rank>& i) const noexcept {
+        index_t n = 0;
+        for (std::size_t a = static_cast<std::size_t>(Rank); a-- > 0;) n = n * extents_[a] + i[a];
+        return n;
+    }
+
     Box<Rank> interior() const noexcept { return {Index<Rank>{}, extents_}; }
     Box<Rank> padded() const noexcept {
         Box<Rank> b;

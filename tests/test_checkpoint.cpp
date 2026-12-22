@@ -5,6 +5,7 @@
 #include "cksim/hash.hpp"
 #include "wave1d.hpp"
 
+#include <complex>
 #include <csignal>
 #include <cstring>
 #include <fstream>
@@ -122,6 +123,30 @@ TEST("sections: every element type, scalars, empty arrays, wrong requests") {
     CHECK_ERROR(missing_section, c.value<float>("f"));            // another length
     CHECK_ERROR(invalid_argument, save_checkpoint(file, Identity(), StepClock(1), [&](CheckpointWriter& w) { w.put("x", 1.0); w.put("x", 2.0); }));
     CHECK(Checkpoint::open(file, Identity()).sections().size() == 7);   // the failed save left the old record alone
+}
+
+TEST("vectors and complex values: loading mirrors saving") {
+    using C = std::complex<double>;
+    const auto file = scratch.dir / "complex.ckpt";
+    const std::vector<double> x{1, 2, 3};
+    const std::vector<C> z{{1, -2}, {0.1, 0.2}};
+    const std::vector<std::complex<float>> f{{3, 4}};
+    save_checkpoint(file, Identity(), StepClock(1), [&](CheckpointWriter& w) { w.put("x", x); w.put("z", z); w.put("f", f); w.put("one", C(5, 6)); }, {.durable = false});
+    const auto c = Checkpoint::open(file, Identity());
+    std::vector<double> x2(3), pairs(4), wrong(4);
+    std::vector<C> z2(2), z3(3);
+    const double* const place = x2.data();
+    c.get("x", x2);
+    c.get("z", z2);
+    c.get("z", pairs);   // a complex section is a real one of twice the length
+    CHECK(x2 == x && x2.data() == place && z2 == z && pairs == std::vector<double>({1, -2, 0.1, 0.2}));
+    CHECK(c.vector<C>("z") == z && c.vector<std::complex<float>>("f") == f && c.value<C>("one") == C(5, 6));
+    CHECK(c.sections()[1].type == ElementType::f64 && c.sections()[1].count == 4);
+    CHECK_ERROR(missing_section, c.get("x", wrong));
+    CHECK_ERROR(missing_section, c.get("z", z3));
+    CHECK_ERROR(missing_section, c.vector<C>("x"));   // three real numbers are no complex ones
+    CHECK_ERROR(missing_section, c.vector<C>("f"));
+    CHECK(wrong == std::vector<double>(4) && z3 == std::vector<C>(3));
 }
 
 TEST("every single-byte change and every truncation is refused, and the state is not touched") {

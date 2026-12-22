@@ -5,6 +5,10 @@
 #include "cksim/field.hpp"
 #include "cksim/iterate.hpp"
 
+#include <algorithm>
+#include <complex>
+#include <numbers>
+
 using namespace cksim;
 
 TEST("grid: coordinates, placement and boxes of a rectangular shape") {
@@ -122,6 +126,7 @@ TEST("planes: every cell once with its mapped neighbours") {
             });
         CHECK(ok && count == 12);
     }
+    static_assert(cell_in_halo_field(4, 5, 6).x(-1) == 3 && cell_in_halo_field(4, 5, 6).y(0) == 5 && cell_in_halo_field(4, 5, 6).z(1) == 7);
     const Cell3 h = cell_in_halo_field(0, 5, 2);
     CHECK(h.im == -1 && h.jp == 6 && h.km == 1);
 }
@@ -157,6 +162,36 @@ TEST("rank 4: neighbours on a small periodic lattice") {
     for_each(g.interior(), [&](index_t x, index_t y, index_t z, index_t t) { v(x, y, z, t) = static_cast<double>(x + 4 * (y + 4 * (z + 4 * t))); });
     fill_halo(v, {Boundary::periodic, Boundary::periodic, Boundary::periodic, Boundary::periodic});
     CHECK(v(-1, 0, 0, 0) == 3 && v(0, 0, 0, 6) == 0 && v(4, 4, 4, 6) == 0 && v(-1, -1, -1, -1) == 4 * 4 * 4 * 6 - 1);
+}
+
+TEST("neighbours by offset: 26 neighbours of a complex plane wave on a periodic grid") {
+    using C = std::complex<double>;
+    const Grid<3> grid({6, 8, 5}, {1, 1, 1}, {0, 0, 0});
+    const std::array<double, 3> k{2 * std::numbers::pi / 6, 4 * std::numbers::pi / 8, 2 * std::numbers::pi / 5};
+    Field<C, 3> u(grid);
+    const auto v = u.view();
+    for_each(grid.interior(), [&](index_t x, index_t y, index_t z) { v(x, y, z) = std::polar(1.0, k[0] * static_cast<double>(x) + k[1] * static_cast<double>(y) + k[2] * static_cast<double>(z)); });
+    const double factor = (1 + 2 * std::cos(k[0])) * (1 + 2 * std::cos(k[1])) * (1 + 2 * std::cos(k[2])) - 1;
+    double worst = 0;
+    for (index_t plane = 0; plane < 5; ++plane)
+        for_each_in_plane(Boundary::periodic, grid.extents(), plane, [&](const Cell3& c) {
+            C sum = 0;
+            for (int a = -1; a <= 1; ++a)
+                for (int b = -1; b <= 1; ++b)
+                    for (int d = -1; d <= 1; ++d) {
+                        CHECK(c.x(a) == wrap_index(c.i + a, 6) && c.y(b) == wrap_index(c.j + b, 8) && c.z(d) == wrap_index(c.k + d, 5));
+                        if (a || b || d) sum += v(c.x(a), c.y(b), c.z(d));
+                    }
+            worst = std::max(worst, std::abs(sum - factor * v(c.i, c.j, c.k)));
+        });
+    CHECK(worst < 1e-13);
+}
+
+TEST("cell numbers: first axis fastest, without the halo") {
+    const Grid<3> grid({4, 3, 2}, {1, 1, 1}, {0, 0, 0}, {2, 1, 0});
+    index_t next = 0;
+    for_each(grid.interior(), [&](index_t i, index_t j, index_t k) { CHECK(grid.number({i, j, k}) == next++); });
+    CHECK(next == 24);
 }
 
 int main() { return test::run(); }

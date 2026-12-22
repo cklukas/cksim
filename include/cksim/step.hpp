@@ -4,13 +4,16 @@
 // General ODE integration with error control belongs to CKMath.
 #pragma once
 #include <cmath>
+#include <complex>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <span>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
+#include "cksim/complex.hpp"
 #include "cksim/parallel.hpp"
 
 namespace cksim {
@@ -93,28 +96,34 @@ void kick_drift_kick(double dt, Kick&& kick, Drift&& drift, Force&& force) {
 }
 
 // Classical fourth-order Runge-Kutta step on one flat state vector. All work arrays are allocated once.
-class Rk4 {
-public:
-    static constexpr index_t grain = 1 << 15;   // elements per chunk in the vector updates
+// A wave of frequency w loses the fraction (w dt)^6 / 72 of its squared norm per step, see docs/guide/time-stepping.md.
+// Use it as Rk4 or ComplexRk4. A complex state gives the same bits as its real and imaginary parts would in Rk4.
+template <class T>
+class BasicRk4 {
+    static_assert(std::is_same_v<T, double> || std::is_same_v<T, std::complex<double>>);
 
-    explicit Rk4(std::size_t size) : start_(size), sum_(size), slope_(size) {}
+public:
+    static constexpr index_t grain = 1 << 15;   // real numbers per chunk in the vector updates
+
+    explicit BasicRk4(std::size_t size) : start_(size), sum_(size), slope_(size) {}
     std::size_t size() const noexcept { return start_.size(); }
 
     // rhs(t, y, dydt) with y a read-only span and dydt a span to fill completely. It may use the same pool.
     template <class Rhs>
-    void step(std::span<double> y, double t, double dt, WorkerPool& pool, Rhs&& rhs) {
+    void step(std::span<T> y, double t, double dt, WorkerPool& pool, Rhs&& rhs) {
         if (y.size() != size()) throw Error(Errc::invalid_argument, "Rk4: the state has the wrong length");
-        const std::span<const double> now(y);
-        const std::span<double> k(slope_);
+        const std::span<const T> now(y);
+        const std::span<T> k(slope_);
+        const std::span<double> state = real(y);
         const auto each = [&](auto&& f) {
-            parallel_for(pool, static_cast<index_t>(y.size()), grain, [&](Range r, int) {
+            parallel_for(pool, static_cast<index_t>(state.size()), grain, [&](Range r, int) {
                 for (auto m = static_cast<std::size_t>(r.begin); m < static_cast<std::size_t>(r.end); ++m) f(m);
             });
         };
-        double* const u = y.data();
-        double* const u0 = start_.data();
-        double* const acc = sum_.data();
-        const double* const s = slope_.data();
+        double* const u = state.data();
+        double* const u0 = real(start_).data();
+        double* const acc = real(sum_).data();
+        const double* const s = real(slope_).data();
         const double half = 0.5 * dt, sixth = dt / 6.0, third = dt / 3.0;
 
         rhs(t, now, k);
@@ -128,7 +137,13 @@ public:
     }
 
 private:
-    std::vector<double> start_, sum_, slope_;
+    static std::span<double> real(std::span<T> v) noexcept {
+        if constexpr (is_complex<T>) return as_real(v);
+        else return v;
+    }
+    std::vector<T> start_, sum_, slope_;
 };
+using Rk4 = BasicRk4<double>;
+using ComplexRk4 = BasicRk4<std::complex<double>>;
 
 }  // namespace cksim

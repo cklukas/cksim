@@ -26,6 +26,8 @@ A file holds one complete accepted step. All numbers are little-endian. CKSim do
 | | 8 | length of the whole file, `uint64` |
 | | 8 | XXH64 checksum, seed 0, of everything before it |
 
+Complex values are stored as `double` or `float` with twice the number of elements, real part first.
+
 ## Saving
 
 1. Open `<path>.partial` and lock it. A second process that saves to the same path gets an error.

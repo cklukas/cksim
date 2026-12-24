@@ -5,10 +5,12 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <limits>
 #include <span>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "cksim/parallel.hpp"
@@ -31,9 +33,12 @@ public:
     static constexpr index_t limit = index_t{1} << (std::is_same_v<T, float> && bits > 23 ? 22 : bits - 1);
     static constexpr double max_mean = 500;
 
-    // `marks` further uniform numbers belong to every point, for example a time or a kind.
-    explicit RandomPoints(const Box<Rank>& cells, int marks = 0) : cells_(cells) {
-        if (cells.empty() || marks < 0) throw Error(Errc::invalid_argument, "RandomPoints: at least one cell is needed, and marks must not be negative");
+    explicit RandomPoints(const Box<Rank>& cells) : RandomPoints(cells, 0) {}
+    // `marks` further uniform numbers belong to every point, for example a time or a kind. A template, because GCC 12 would
+    // otherwise find two meanings in RandomPoints<1>({{0}, {50}}): cells 0 to 50, or a copy of points with 50 marks.
+    template <std::integral M>
+    explicit RandomPoints(const Box<Rank>& cells, M marks) : cells_(cells) {
+        if (cells.empty() || std::cmp_less(marks, 0) || !std::in_range<int>(marks)) throw Error(Errc::invalid_argument, "RandomPoints: at least one cell is needed, and marks must not be negative");
         for (std::size_t a = 0; a < R; ++a)
             if (cells.lo[a] < -limit || cells.hi[a] > limit) throw Error(Errc::invalid_argument, "RandomPoints: a cell is too far from the origin");
         start_.assign(static_cast<std::size_t>(detail::checked_add(cells.size(), 1, "RandomPoints")), 0);

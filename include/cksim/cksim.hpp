@@ -17,4 +17,5 @@
 #include "cksim/sites.hpp"
 #include "cksim/stagger.hpp"
 #include "cksim/step.hpp"
+#include "cksim/vector_ops.hpp"
 #include "cksim/version.hpp"

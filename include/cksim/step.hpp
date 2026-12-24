@@ -3,6 +3,7 @@
 // Fixed-step evolution: a clock, a loop with read-only observers, and two field update schedules.
 // General ODE integration with error control belongs to CKMath.
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <cstddef>
@@ -14,6 +15,7 @@
 #include <vector>
 
 #include "cksim/complex.hpp"
+#include "cksim/field.hpp"
 #include "cksim/parallel.hpp"
 
 namespace cksim {
@@ -136,12 +138,71 @@ public:
         each([=](std::size_t m) { u[m] = acc[m] + sixth * s[m]; });
     }
 
+    // The same step with the same bits for a field without halo, with less traffic between memory and cache.
+    // rhs(t, now, k, slope) fills the slopes of plane k, the cells whose last index is k. `now` is a FieldView<const T, Rank>
+    // of the whole state, `slope` a FieldView<T, Rank - 1>: slope(c, i, j) belongs to cell (i, j, k). Every plane is updated
+    // while its slopes are in the cache. rhs runs inside a chunk, so it may read `now` anywhere, but must not use `pool`.
+    template <int Rank, class Rhs>
+    void step_by_plane(std::span<T> y, const Layout<Rank>& layout, double t, double dt, WorkerPool& pool, Rhs&& rhs) {
+        static_assert(Rank >= 2, "a plane needs at least one axis besides the last");
+        constexpr auto last = static_cast<std::size_t>(Rank - 1);
+        Index<Rank - 1> flat{};
+        index_t cells = 1;
+        for (std::size_t a = 0; a < last; ++a) cells *= flat[a] = layout.extents()[a];
+        const index_t planes = layout.extents()[last], components = layout.components();
+        if (y.size() != size() || layout.required_size() != static_cast<index_t>(size()) || cells * planes * components != layout.required_size() || layout.halo() != Index<Rank>{})
+            throw Error(Errc::invalid_argument, "Rk4: step_by_plane needs a state and a layout of the right length, without halo or padding");
+        const Layout<Rank - 1> plane(flat, {}, static_cast<int>(components));
+        if (plane_slope_.size() < static_cast<std::size_t>(pool.workers())) plane_slope_.resize(static_cast<std::size_t>(pool.workers()));
+        for (auto& s : plane_slope_) s.resize(static_cast<std::size_t>(cells * components));
+
+        // update(m, s, n): n slopes s of the real numbers m ... m + n - 1 of the state
+        constexpr index_t reals = is_complex<T> ? 2 : 1;
+        const index_t planes_per_chunk = std::max<index_t>(1, 4096 / (reals * cells * components));
+        const auto stage = [&](double at, std::span<const T> from, auto&& update) {
+            const FieldView<const T, Rank> now(from, layout);
+            parallel_for(pool, planes, planes_per_chunk, [&](Range r, int worker) {
+                const std::span<T> own(plane_slope_[static_cast<std::size_t>(worker)]);
+                const FieldView<T, Rank - 1> slope(own, plane);
+                for (index_t k = r.begin; k < r.end; ++k) {
+                    rhs(at, now, k, slope);
+                    for (index_t c = 0; c < components; ++c) update(reals * cells * (k + planes * c), real(own).data() + reals * cells * c, reals * cells);
+                }
+            });
+        };
+        double* const u = real(y).data();
+        double* const one = real(start_).data();   // the stages read y, one, two and one
+        double* const two = real(slope_).data();
+        double* const acc = real(sum_).data();
+        const double half = 0.5 * dt, sixth = dt / 6.0, third = dt / 3.0;
+        const auto middle = [=](double* to, double h) {
+            return [=](index_t m, const double* __restrict s, index_t n) {
+                const double* __restrict u0 = u + m;
+                double *__restrict a = acc + m, *__restrict next = to + m;
+                for (index_t q = 0; q < n; ++q) { a[q] += third * s[q]; next[q] = u0[q] + h * s[q]; }
+            };
+        };
+        stage(t, y, [=](index_t m, const double* __restrict s, index_t n) {
+            const double* __restrict u0 = u + m;
+            double *__restrict a = acc + m, *__restrict next = one + m;
+            for (index_t q = 0; q < n; ++q) { a[q] = u0[q] + sixth * s[q]; next[q] = u0[q] + half * s[q]; }
+        });
+        stage(t + half, start_, middle(two, half));
+        stage(t + half, slope_, middle(one, dt));
+        stage(t + dt, start_, [=](index_t m, const double* __restrict s, index_t n) {
+            const double* __restrict a = acc + m;
+            double* __restrict to = u + m;
+            for (index_t q = 0; q < n; ++q) to[q] = a[q] + sixth * s[q];
+        });
+    }
+
 private:
     static std::span<double> real(std::span<T> v) noexcept {
         if constexpr (is_complex<T>) return as_real(v);
         else return v;
     }
     std::vector<T> start_, sum_, slope_;
+    std::vector<std::vector<T>> plane_slope_;   // one per worker, allocated by the first step_by_plane
 };
 using Rk4 = BasicRk4<double>;
 using ComplexRk4 = BasicRk4<std::complex<double>>;

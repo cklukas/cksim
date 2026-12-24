@@ -161,4 +161,78 @@ TEST("Runge-Kutta: norm and phase of a wave change by the documented amounts") {
     }
 }
 
+namespace {
+// dy/dt = difference to the neighbours along every axis, with a mixing of two components and a dependence on time.
+template <class T, int Rank, class Out>
+void coupled(double t, const FieldView<const T, Rank>& y, const Index<Rank>& i, Out&& out) {
+    const Index<Rank>& n = y.layout().extents();
+    T sum[2]{};
+    for (std::size_t a = 0; a < static_cast<std::size_t>(Rank); ++a) {
+        auto up = i, down = i;
+        up[a] = wrap_index(i[a] + 1, n[a]);
+        down[a] = wrap_index(i[a] - 1, n[a]);
+        for (int c = 0; c < 2; ++c) sum[c] += y.at(c, up) - y.at(1 - c, down);
+    }
+    out(0, sum[0] + std::cos(t) * y.at(1, i));
+    out(1, sum[1] - std::cos(t) * y.at(0, i));
+}
+template <class T, int Rank>
+void plane_against_whole(const Index<Rank>& n) {
+    const Layout<Rank> layout(n, {}, 2);
+    const auto size = static_cast<std::size_t>(layout.required_size());
+    std::vector<T> start(size);
+    for (std::size_t m = 0; m < size; ++m) {
+        if constexpr (is_complex<T>) start[m] = {std::sin(0.7 * static_cast<double>(m)), std::cos(0.3 * static_cast<double>(m))};
+        else start[m] = std::sin(0.7 * static_cast<double>(m));
+    }
+    WorkerPool one(1);
+    BasicRk4<T> whole(size);
+    auto want = start;
+    for (int s = 0; s < 3; ++s)
+        whole.step(want, 0.1 * s, 0.1, one, [&](double t, std::span<const T> now, std::span<T> k) {
+            const FieldView<const T, Rank> y(now, layout);
+            const FieldView<T, Rank> slope(k, layout);
+            for_each(Box<Rank>{{}, n}, [&](auto... i) { coupled<T, Rank>(t, y, {i...}, [&](int c, T v) { slope(c, i...) = v; }); });
+        });
+    for (int workers : {1, 2, 4}) {
+        WorkerPool pool(workers);
+        BasicRk4<T> method(size);
+        auto y = start;
+        for (int s = 0; s < 3; ++s)
+            method.step_by_plane(std::span<T>(y), layout, 0.1 * s, 0.1, pool, [&](double t, const FieldView<const T, Rank>& now, index_t k, const FieldView<T, Rank - 1>& slope) {
+                Box<Rank - 1> cells;
+                std::copy_n(n.begin(), Rank - 1, cells.hi.begin());
+                for_each(cells, [&](auto... i) { coupled<T, Rank>(t, now, {i..., k}, [&](int c, T v) { slope(c, i...) = v; }); });
+            });
+        CHECK(y == want);
+    }
+}
+}  // namespace
+
+TEST("Runge-Kutta by plane: the same bits as the whole step, for two to four axes, real and complex, one to four workers") {
+    plane_against_whole<double, 2>({5, 90});
+    plane_against_whole<double, 3>({7, 5, 6});
+    plane_against_whole<double, 3>({40, 30, 3});
+    plane_against_whole<double, 4>({4, 3, 5, 2});
+    plane_against_whole<std::complex<double>, 2>({70, 9});
+    plane_against_whole<std::complex<double>, 3>({6, 1, 7});
+}
+
+TEST("Runge-Kutta by plane: other layouts are refused, and a failure before the last stage leaves the state alone") {
+    WorkerPool pool(2);
+    std::vector<double> y(2 * 4 * 4 * 4, 1.0);
+    const auto start = y;
+    Rk4 method(y.size());
+    const auto nothing = [](double, const FieldView<const double, 3>&, index_t, const FieldView<double, 2>&) {};
+    const auto step = [&](const Layout<3>& layout, auto&& rhs) { method.step_by_plane(std::span<double>(y), layout, 0, 0.1, pool, rhs); };
+    CHECK_ERROR(invalid_argument, step(Layout<3>({4, 4, 4}, {}, 1), nothing));             // too short
+    CHECK_ERROR(invalid_argument, step(Layout<3>({2, 2, 6}, {1, 1, 1}, 1), nothing));      // the right length, but with a halo
+    CHECK_ERROR(invalid_argument, step(Layout<3>({4, 4, 4}, {}, 1, {1, 8, 32}, 0), nothing));   // padded rows
+    CHECK_ERROR(io, step(Layout<3>({4, 4, 4}, {}, 2), [](double t, const FieldView<const double, 3>&, index_t k, const FieldView<double, 2>& slope) {
+                    for_each(Box<2>{{}, {4, 4}}, [&](index_t i, index_t j) { slope(0, i, j) = slope(1, i, j) = 1; });
+                    if (t > 0 && k == 2) throw Error(Errc::io, "test");
+                }));
+    CHECK(y == start);
+}
+
 int main() { return test::run(); }

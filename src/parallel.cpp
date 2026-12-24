@@ -126,15 +126,17 @@ void WorkerPool::run_erased(index_t chunks, Call call, void* object, const Cance
     job.object = object;
     job.cancel = cancel;
     job.chunks = chunks;
-    {
-        const std::lock_guard lock(s.mutex);
-        s.job = &job;
-        s.active = workers_ - 1;
-        ++s.generation;
-    }
-    s.wake.notify_all();
-    job.work(0);
-    {
+    if (chunks == 1) {   // not worth waking the others
+        job.work(0);
+    } else {
+        {
+            const std::lock_guard lock(s.mutex);
+            s.job = &job;
+            s.active = workers_ - 1;
+            ++s.generation;
+        }
+        s.wake.notify_all();
+        job.work(0);
         std::unique_lock lock(s.mutex);
         s.idle.wait(lock, [&] { return s.active == 0; });
         s.job = nullptr;

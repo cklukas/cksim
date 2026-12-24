@@ -4,6 +4,7 @@
 // Usage: cksim_benchmark [cells per axis = 96] [repeats = 5] [largest worker count = 4]
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -66,6 +67,50 @@ int main(int argc, char** argv) {
         std::cout << (workers > 1 ? ", " : "") << "{\"workers\": " << workers << ", \"seconds\": " << s << ", \"steps_per_second\": " << steps / s << "}";
     }
     std::cout << "],\n";
+
+    // The same equation plane by plane.
+    const cksim::Layout<3> both(grid, 6);
+    std::cout << "  \"vector_wave_rk4_by_plane\": [";
+    for (int workers = 1; workers <= most; workers *= 2) {
+        cksim::WorkerPool pool(workers);
+        const double s = median_seconds(repeats, [&] {
+            for (int q = 0; q < steps; ++q)
+                rk4.step_by_plane(std::span(y), both, 0, 0.1, pool, [&](double, const cksim::FieldView<const double, 3>& now, cksim::index_t k, const cksim::FieldView<double, 2>& slope) {
+                    const std::span<const double> all(now.data(), y.size());
+                    const cksim::FieldView<const double, 3> e(all.first(half), layout), f(all.subspan(half), layout);
+                    cksim::for_each_in_plane(cksim::Boundary::periodic, grid.extents(), k, [&](const cksim::Cell3& c) {
+                        const auto a = cksim::curl_dual_at(f, c, 1.0), b = cksim::curl_primal_at(e, c, -1.0);
+                        for (int m = 0; m < 3; ++m) {
+                            slope(m, c.i, c.j) = a[static_cast<std::size_t>(m)];
+                            slope(m + 3, c.i, c.j) = b[static_cast<std::size_t>(m)];
+                        }
+                    });
+                });
+        });
+        std::cout << (workers > 1 ? ", " : "") << "{\"workers\": " << workers << ", \"seconds\": " << s << ", \"steps_per_second\": " << steps / s << "}";
+    }
+    std::cout << "],\n";
+
+    // One number for each of a million sites, one site after the other and many at once.
+    constexpr cksim::index_t sites = 1 << 20;
+    std::vector<double> x(sites), z(sites, 0.5);
+    const cksim::SiteRandom random(47108);
+    const auto ns = [&](auto&& f) { return median_seconds(repeats, f) / static_cast<double>(sites) * 1e9; };
+    double sum = 0;
+    const auto one_by_one = [&](auto&& number) {
+        return ns([&] {
+            for (cksim::index_t s = 0; s < sites; ++s) x[static_cast<std::size_t>(s)] = number(random.at(s));
+            sum += x[7];
+        });
+    };
+    std::cout << "  \"random_ns_per_site\": {\"uniform\": " << one_by_one([](auto r) { return r.uniform(); });
+    std::cout << ", \"fill_uniform\": " << ns([&] { random.fill_uniform(0, 0, x); sum += x[7]; });
+    std::cout << ", \"normal\": " << one_by_one([](auto r) { return r.normal(); });
+    std::cout << ", \"fill_normal\": " << ns([&] { random.fill_normal(0, 0, x); sum += x[7]; }) << "},\n";
+    cksim::WorkerPool one(1);
+    std::cout << "  \"vector_ns_per_element\": {\"inner\": " << ns([&] { sum += cksim::inner(one, x, z); });
+    std::cout << ", \"add_scaled\": " << ns([&] { cksim::add_scaled(one, 1e-9, x, z); }) << "},\n";
+    if (!std::isfinite(sum)) return 1;   // the sums keep the compiler from skipping the work
 
     const std::filesystem::path file = "cksim_benchmark.ckpt";
     const cksim::Identity id = cksim::Identity().set("model", "benchmark").set("cells", n);

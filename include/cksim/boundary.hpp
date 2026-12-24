@@ -11,10 +11,13 @@
 #include "cksim/iterate.hpp"
 
 // Cell bodies are large and appear at several call sites, where compilers stop inlining them. That costs up to half the speed.
+// Clang takes the request at the call, GCC only for everything a function calls.
 #if defined(__clang__)
 #define CKSIM_INLINE_CALL [[clang::always_inline]]
+#define CKSIM_INLINE_ALL_CALLS
 #else
 #define CKSIM_INLINE_CALL
+#define CKSIM_INLINE_ALL_CALLS [[gnu::flatten]]
 #endif
 
 namespace cksim {
@@ -35,7 +38,7 @@ constexpr index_t map_index(Boundary b, index_t i, index_t n) noexcept {
 // f(i, im, ip) for i = 0 ... n-1 with the mapped neighbours i - 1 and i + 1.
 // The inner part has constant distances, so the compiler sees a plain loop.
 template <class F>
-inline void for_each_with_neighbours(Boundary b, index_t n, F&& f) {
+CKSIM_INLINE_ALL_CALLS inline void for_each_with_neighbours(Boundary b, index_t n, F&& f) {
     CKSIM_INLINE_CALL f(index_t{0}, map_index(b, -1, n), map_index(b, 1, n));
     for (index_t i = 1; i < n - 1; ++i) { CKSIM_INLINE_CALL f(i, i - 1, i + 1); }
     if (n > 1) { CKSIM_INLINE_CALL f(n - 1, map_index(b, n - 2, n), map_index(b, n, n)); }
@@ -61,7 +64,7 @@ constexpr Cell3 cell_in_halo_field(index_t i, index_t j, index_t k) noexcept { r
 
 // f(cell) for every cell of plane k, with mapped neighbours. The usual body of one parallel chunk.
 template <class F>
-inline void for_each_in_plane(Boundary b, const Index<3>& n, index_t k, F&& f) {
+CKSIM_INLINE_ALL_CALLS inline void for_each_in_plane(Boundary b, const Index<3>& n, index_t k, F&& f) {
     const index_t km = map_index(b, k - 1, n[2]), kp = map_index(b, k + 1, n[2]);
     for (index_t j = 0; j < n[1]; ++j) {
         const index_t jm = map_index(b, j - 1, n[1]), jp = map_index(b, j + 1, n[1]);

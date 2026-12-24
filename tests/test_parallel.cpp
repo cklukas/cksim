@@ -115,6 +115,17 @@ TEST("nested parallel regions are refused, a pool of one inside a chunk is allow
     CHECK(n == 17);
 }
 
+TEST("a single chunk runs on the calling thread, under the same rules") {
+    WorkerPool pool(4);
+    const auto here = std::this_thread::get_id();
+    for (int q = 0; q < 100; ++q) pool.run(1, [&](index_t c, int w) { CHECK(c == 0 && w == 0 && std::this_thread::get_id() == here); });
+    CHECK_ERROR(nested_parallel, pool.run(1, [&](index_t, int) { pool.run(1, [](index_t, int) {}); }));
+    CHECK_ERROR(io, pool.run(1, [](index_t, int) { throw Error(Errc::io, "test"); }));
+    std::atomic<int> n{0};
+    pool.run(9, [&](index_t, int) { ++n; });
+    CHECK(n == 9);
+}
+
 TEST("two threads may share a pool, one after the other") {
     WorkerPool pool(3);
     std::atomic<int> n{0};

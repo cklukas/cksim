@@ -196,6 +196,25 @@ void random_field() {
     for (const double x : a.storage()) sum += x * x;
     check(std::ranges::equal(a.storage(), b.storage()) && std::abs(sum / 32768 - 0.01) < 5e-4, "random field, same with one and four workers");
 
+    cksim::Field<double, 3> rows(grid);
+    {
+        const auto v = rows.view();
+        const auto n = grid.extents();
+        const auto length = static_cast<std::size_t>(n[0]);
+        // #region fill-random
+        const cksim::SiteRandom random(47108);
+        cksim::parallel_for(pool, n[2], 1, [&](cksim::Range planes, int) {
+            for (auto k = planes.begin; k < planes.end; ++k)
+                for (cksim::index_t j = 0; j < n[1]; ++j) {
+                    const std::span<double> row(v.row(0, j, k), length);
+                    random.fill_normal(grid.number({0, j, k}), 0, row);
+                    for (double& x : row) x *= 0.1;
+                }
+        });
+        // #endregion fill-random
+    }
+    check(std::ranges::equal(a.storage(), rows.storage()), "random field, whole rows at once");
+
     const cksim::StepClock clock(0.1);
     const cksim::index_t site = 5;
     // #region stream
@@ -249,6 +268,56 @@ void runge_kutta() {
     });
     // #endregion rk4
     check(std::abs(y[0] - std::cos(1.0)) < 1e-9 && std::abs(y[1] + std::sin(1.0)) < 1e-9, "Runge-Kutta");
+}
+
+void runge_kutta_by_plane() {
+    cksim::WorkerPool pool(2);
+    const cksim::index_t n = 32;
+    const double k = 2 * std::numbers::pi / static_cast<double>(n);
+    // #region by-plane
+    // a wave in three dimensions: component 0 is u, component 1 is du/dt
+    const cksim::Grid<3> grid({n, n, n}, {1.0, 1.0, 1.0}, {0.0, 0.0, 0.0});
+    const cksim::Layout<3> layout(grid, 2);
+    std::vector<double> y(static_cast<std::size_t>(layout.required_size()));
+    const cksim::FieldView<double, 3> wave(y, layout);
+    cksim::for_each(grid.interior(), [&](auto i, auto j, auto l) {
+        wave(0, i, j, l) = std::cos(k * static_cast<double>(i + j + l));
+    });
+
+    // fills the slopes of one plane. slope(c, i, j) belongs to cell (i, j, plane)
+    const auto rhs = [&](double, const auto& u, cksim::index_t plane, const auto& slope) {
+        cksim::for_each_in_plane(
+            cksim::Boundary::periodic, grid.extents(), plane, [&](const cksim::Cell3& c) {
+                const auto [i, j, l, im, jm, lm, ip, jp, lp] = c;
+                slope(0, i, j) = u(1, i, j, l);
+                slope(1, i, j) = u(0, im, j, l) + u(0, ip, j, l) + u(0, i, jm, l) +
+                                 u(0, i, jp, l) + u(0, i, j, lm) + u(0, i, j, lp) -
+                                 6 * u(0, i, j, l);
+            });
+    };
+    cksim::Rk4 method(y.size());
+    cksim::StepClock clock(0.1);
+    cksim::run_until(clock, 100, y, [&](auto& state, const cksim::StepClock& c) {
+        method.step_by_plane(std::span(state), layout, c.time(), c.dt(), pool, rhs);
+    });
+    // #endregion by-plane
+    const double frequency = std::sqrt(6 - 6 * std::cos(k));
+    check(std::abs(wave(0, 0, 0, 0) - std::cos(frequency * clock.time())) < 1e-6, "Runge-Kutta by plane");
+}
+
+void vectors() {
+    // #region vectors
+    cksim::WorkerPool pool(4);
+    std::vector<std::complex<double>> a(100000), b(a.size());
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        a[i] = {1.0, 0.0};
+        b[i] = std::polar(1.0, 1e-5 * static_cast<double>(i));
+    }
+    // a gets length 1, then b loses its part along a
+    cksim::scale(pool, 1 / std::sqrt(cksim::inner(pool, a, a).real()), a);
+    cksim::add_scaled(pool, -cksim::inner(pool, a, b), a, b);
+    // #endregion vectors
+    check(std::abs(cksim::inner(pool, a, b)) < 1e-10 && cksim::inner(pool, b, b).real() > 1000, "vectors at right angles");
 }
 
 void cancel() {
@@ -312,6 +381,14 @@ void lattice() {
     // #endregion sites
     const double odd = phi[static_cast<std::size_t>(sites.site({1, 0, 0, 0}))];
     check(sites.count() == 1728 && phi[0] == 0.1 && std::abs(odd - 0.18) < 1e-15, "two-colour update");
+    // #region position
+    std::vector<double> slice(8);   // sums over the planes along the last axis
+    for (int s = 0; s < sites.count(); ++s) {
+        const auto x = sites.position(s);
+        slice[static_cast<std::size_t>(x[3])] += phi[static_cast<std::size_t>(s)];
+    }
+    // #endregion position
+    check(std::abs(slice[3] - 108 * (0.1 + odd)) < 1e-12 && sites.site({5, 4, 3, 2}) == 5 + 6 * (4 + 6 * (3 + 6 * 2)), "sums over time slices");
 }
 
 void restart() {
@@ -395,6 +472,8 @@ int main() {
     const double sum = sum_of_squares(four, 100001);
     check(sum == sum_of_squares(one, 100001) && std::abs(sum / 100001 - (0.5 - std::sin(2.0) / 4)) < 1e-4, "same sum with one and four workers");
     runge_kutta();
+    runge_kutta_by_plane();
+    vectors();
     cancel();
     staggered();
     lattice();

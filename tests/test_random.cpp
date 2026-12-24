@@ -124,4 +124,35 @@ TEST("random: neighbouring sites, streams, seeds and draws are not correlated, a
     CHECK(std::abs(unevenness(count, [&](index_t n) { const double u = random.at(n).uniform(); return u * u; })) > 50);
 }
 
+TEST("random: many sites at once give the same bits as one site after the other") {
+    const SiteRandom random(0x1111222233334444);
+    const index_t last = SiteRandom::limit - 1;
+    for (const index_t first : {index_t{0}, index_t{77}, (index_t{1} << 32) - 40, last - 300})
+        for (const index_t stream : {index_t{0}, index_t{0x0000'5678'7654'3210}, last})
+            for (const std::size_t n : {0u, 1u, 63u, 64u, 65u, 200u, 301u}) {
+                std::vector<double> want_u(n), want_v(n), want_p(n), want_q(n);
+                for (std::size_t i = 0; i < n; ++i) {
+                    auto r = random.at(first + static_cast<index_t>(i), stream), g = r;
+                    want_u[i] = r.uniform();
+                    want_v[i] = r.uniform();
+                    want_p[i] = g.normal();
+                    want_q[i] = g.normal();
+                }
+                std::vector<double> u(n), v(n), alone(n);
+                random.fill_uniform(first, stream, u, v);
+                random.fill_uniform(first, stream, alone);
+                CHECK(u == want_u && v == want_v && alone == want_u);
+                random.fill_normal(first, stream, u, v);
+                random.fill_normal(first, stream, alone);
+                CHECK(u == want_p && v == want_q && alone == want_p);
+            }
+    std::vector<double> two(2), three(3);
+    random.fill_uniform(last - 1, 0, two);
+    CHECK_ERROR(invalid_argument, random.fill_uniform(last, 0, two));
+    CHECK_ERROR(invalid_argument, random.fill_uniform(-1, 0, two));
+    CHECK_ERROR(invalid_argument, random.fill_uniform(0, last + 1, two));
+    CHECK_ERROR(invalid_argument, random.fill_normal(0, -1, two));
+    CHECK_ERROR(invalid_argument, random.fill_normal(0, 0, two, three));
+}
+
 int main() { return test::run(); }

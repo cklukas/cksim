@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <span>
 
 #include "cksim/grid.hpp"
 
@@ -30,6 +31,11 @@ constexpr std::array<std::uint32_t, 4> philox4x32(std::array<std::uint32_t, 4> c
 
 // The upper 52 bits as the centre of one of 2^52 equal parts of (0, 1). Never 0 and never 1.
 constexpr double unit_interval(std::uint64_t bits) noexcept { return (static_cast<double>(bits >> 12) + 0.5) * 0x1p-52; }
+
+namespace detail {
+// Box and Muller: two uniform numbers give two normal ones.
+void normal_pairs(const double* u, const double* v, double* first, double* second, std::size_t n) noexcept;
+}  // namespace detail
 
 // The random numbers of one site, one after the other. Also a generator for std::shuffle and the like.
 class RandomSequence {
@@ -57,10 +63,11 @@ public:
             has_second_ = false;
             return second_;
         }
-        const double radius = std::sqrt(-2.0 * std::log(uniform())), angle = 2.0 * std::numbers::pi * uniform();
-        second_ = radius * std::sin(angle);
+        const double u = uniform(), v = uniform();
+        double first;
+        detail::normal_pairs(&u, &v, &first, &second_, 1);
         has_second_ = true;
-        return radius * std::cos(angle);
+        return first;
     }
 
 private:
@@ -89,7 +96,13 @@ public:
         return {{0, static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(s >> 32) | static_cast<std::uint32_t>(t >> 32) << 16, static_cast<std::uint32_t>(t)}, key_};
     }
 
+    // out[i] = at(first_site + i, stream).uniform() or .normal(), with the same bits and several times as fast.
+    // If `second` is given, second[i] is the next number of the same site.
+    void fill_uniform(index_t first_site, index_t stream, std::span<double> out, std::span<double> second = {}) const { fill(false, first_site, stream, out, second); }
+    void fill_normal(index_t first_site, index_t stream, std::span<double> out, std::span<double> second = {}) const { fill(true, first_site, stream, out, second); }
+
 private:
+    void fill(bool normal, index_t first_site, index_t stream, std::span<double> out, std::span<double> second) const;
     std::array<std::uint32_t, 2> key_;
 };
 

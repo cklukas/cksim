@@ -12,6 +12,7 @@
 #include "cksim/identity.hpp"
 #include "cksim/iterate.hpp"
 #include "cksim/parallel.hpp"
+#include "cksim/points.hpp"
 #include "cksim/random.hpp"
 #include "cksim/resources.hpp"
 #include "cksim/sites.hpp"

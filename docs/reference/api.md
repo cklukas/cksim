@@ -19,6 +19,7 @@ description: Every public header with its main names, and all error codes.
 | [stagger.hpp](../../include/cksim/stagger.hpp) | `curl_primal`, `curl_dual`, `curl_primal_at`, `curl_dual_at`, `divergence_primal_at`, `divergence_dual_at`, `uniform_spacing` | [Staggered fields](../guide/staggered-fields.md) |
 | [sites.hpp](../../include/cksim/sites.hpp) | `PeriodicSites` | [Periodic lattices](../guide/periodic-lattices.md) |
 | [random.hpp](../../include/cksim/random.hpp) | `SiteRandom`, `RandomSequence`, `philox4x32`, `unit_interval` | [Random numbers](../guide/random-numbers.md) |
+| [points.hpp](../../include/cksim/points.hpp) | `RandomPoints` | [Random points](../guide/random-points.md) |
 | [identity.hpp](../../include/cksim/identity.hpp) | `Identity` | [Restart files](../guide/restart-files.md) |
 | [checkpoint.hpp](../../include/cksim/checkpoint.hpp) | `save_checkpoint`, `Checkpoint`, `CheckpointWriter`, `SaveOptions`, `SectionInfo`, `ElementType` | [Restart files](../guide/restart-files.md) |
 | [hash.hpp](../../include/cksim/hash.hpp) | `Checksum`, `checksum`, `hex` | |

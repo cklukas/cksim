@@ -1,6 +1,6 @@
 # CKSim
 
-CKSim is a small C++20 library for simulations on regular grids. It supplies what such programs keep rewriting: grids and field views, boundary index rules, a worker pool, fixed-step evolution with observers, staggered difference operators, neighbour tables of periodic lattices, random numbers keyed by site, operations on long vectors, and restart files that can be trusted.
+CKSim is a small C++20 library for simulations on regular grids. It supplies what such programs keep rewriting: grids and field views, boundary index rules, a worker pool, fixed-step evolution with observers, staggered difference operators, neighbour tables of periodic lattices, random numbers keyed by site, points at random places, operations on long vectors, and restart files that can be trusted.
 
 It contains no physics. Equations, material laws, initial data, damping and acceptance criteria stay in the program that uses it. General numerics such as Fourier transforms, ODE and boundary-value solvers, statistics and linear algebra belong to CKMath.
 

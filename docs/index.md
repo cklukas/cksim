@@ -31,7 +31,7 @@ features:
 
 | Place | Contents |
 |---|---|
-| **CKSim** | grids, field views, index rules at boundaries, workers, fixed-step evolution, staggered differences, neighbour tables, random numbers keyed by site, restart files |
+| **CKSim** | grids, field views, index rules at boundaries, workers, fixed-step evolution, staggered differences, neighbour tables, random numbers keyed by site, points at random places, restart files |
 | **Your program** | equations, material laws, initial data, damping, units, acceptance criteria |
 | **CKMath** | Fourier transforms, ODE and boundary-value solvers, linear algebra, statistics, fits |
 

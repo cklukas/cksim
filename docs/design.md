@@ -35,6 +35,7 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 | `BasicRk4::step_by_plane` | the step above, whose vector updates took half the time of a Maxwell field | a field without halo. The slope reads the state only | benchmark, copy of Stage 20E, same output | `test_step`: the bits of `step` for two to four axes, real and complex, one to four workers. Other layouts refused |
 | `SiteRandom`, `RandomSequence` (`random.hpp`) | separate generators in several programs | sites and streams below 2^48, not for cryptography | four programs | `test_random`: published values of Philox 4x32-10, distribution, no correlation between neighbours, same field for every order and number of workers |
 | `SiteRandom::fill_uniform`, `fill_normal` | one call per site in a lattice program, a hand-written version for four sites in another | consecutive sites, at most two numbers each | copy of the first program, same output | `test_random`: the bits of `at` for all lengths, sites beyond 2^32 and the last site |
+| `RandomPoints` (`points.hpp`) | two programs that scatter points without a grid | 1 to 4 axes, at most 500 points per cell on average | copies of both programs, same output as drawing by hand in the same order | `test_points`: every number of one box recomputed from `SiteRandom`, Poisson distribution for means from 0.05 to 500, pairs within a distance against the formula, same points for every number of workers and every box, no point outside its cell |
 | `inner`, `add_scaled`, `scale`, `copy` (`vector_ops.hpp`) | the same four loops in an eigenvalue solver with vectors of 8 million complex numbers | contiguous vectors of `double` or `std::complex<double>` | requested by that solver | `test_vector_ops`: against plain loops, lengths around the chunk size, same bits for one to four workers |
 | `curl_*`, `divergence_*` (`stagger.hpp`) | Stage 3 | equal spacing along all axes | Stage 3 | `test_stagger`: order, divergence of a curl near rounding, a shifted component must fail |
 | `Identity` (`identity.hpp`) | parameter comparison in two solvers | single-line keys and values | 52C, Stage 3, Stage 19C | `test_checkpoint`: round trip, every difference named |
@@ -66,6 +67,8 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 
 **Two forms of the Runge-Kutta step.** `step` accepts any state and any slope. `step_by_plane` is faster with several workers, but needs a field and a slope that works on one plane. Both do the same arithmetic in the same order for every number.
 
+**Points without a search.** `RandomPoints` draws and orders the points. Both programs behind it look for the best earlier point in their own way and skip cells by their own rule, so a common search would serve neither. The first random number of a cell gives the number of its points. All places are then known before a point is drawn, and several workers can fill them.
+
 **A sum with eight lanes.** `inner` adds every eighth product into the same partial sum. That order is part of the definition, so vector instructions do not change the result.
 
 **Complex numbers stay complex.** C++ allows a complex array to be read as real numbers, but not the reverse. `ComplexRk4` therefore owns complex work arrays and updates them as real numbers, which keeps the arithmetic of `Rk4`.
@@ -78,5 +81,5 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 |---|---|
 | Weighted grids and radial coordinates | a second radial evolution that needs them |
 | Hand-written vector instructions, GPU | a benchmark that shows the need |
-| Motion of a few bodies with error control | a decision whether it belongs here or to CKMath. Two programs have their own version |
-| Points scattered in space, pairs of states that differ in one bit | a second user |
+| Pairs of states that differ in one bit | a second user |
+| Motion of a few bodies with error control | nothing here: CKMath has solvers for ordinary differential equations |

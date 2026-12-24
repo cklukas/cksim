@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.21)
 include(CheckCXXSourceCompiles)
 
 project(cksim
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "Grids, fields, time stepping and restart records for grid-based simulations"
     LANGUAGES CXX)
 

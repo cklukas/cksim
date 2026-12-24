@@ -4,7 +4,7 @@ description: Which work packages are done, what was tested on which system, and 
 ---
 # Status
 
-Version 0.2.0, 24 December 2026.
+Version 0.3.0, 24 December 2026.
 
 | Package | State | Evidence |
 |---|---|---|
@@ -19,6 +19,7 @@ Version 0.2.0, 24 December 2026.
 | SIM-08 4D lattice, ensemble restart | done | `sites`, comparison with the research simulation Stage 19C |
 | Requests from Stage 20E | done | `grid`, `step`, `checkpoint`, `random`: neighbours by offset, complex values, loading into vectors, random numbers by site |
 | Speed and vectors | done | `random`, `step`, `vector_ops`, benchmark: many random numbers at once, Runge-Kutta by plane, vector operations, inlining with GCC |
+| Random points | done | `points`, copies of two programs that scatter points |
 | SIM-09, SIM-10 | open | only when needed |
 
 ## Checked
@@ -34,7 +35,7 @@ Version 0.2.0, 24 December 2026.
 | Ubuntu 24.04, ARM | GCC 13.3.0 | passed | | | GitHub |
 | macOS 26, ARM | Apple clang 21.0.0 | passed, version 0.1.0 | | | GitHub, on demand |
 
-"Passed" means all tests: eleven in a release build, ten with a sanitizer, where `installed_consumer` is left out. The [continuous integration](development.md#continuous-integration) repeats its rows on every push and publishes this page only if they pass, apart from the one on demand.
+"Passed" means all tests: twelve in a release build, eleven with a sanitizer, where `installed_consumer` is left out. The [continuous integration](development.md#continuous-integration) repeats its rows on every push and publishes this page only if they pass, apart from the one on demand.
 
 The comparisons below were made on macOS. Commit `b516b95` passed all 24 checks of the research repository, with the same results as `2828e16`, the commit pinned there.
 

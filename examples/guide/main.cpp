@@ -320,6 +320,54 @@ void vectors() {
     check(std::abs(cksim::inner(pool, a, b)) < 1e-10 && cksim::inner(pool, b, b).real() > 1000, "vectors at right angles");
 }
 
+void random_points() {
+    // #region points
+    cksim::WorkerPool pool(4);
+    const cksim::SiteRandom random(47108);
+    cksim::RandomPoints<2> stars({{0, 0}, {40, 40}}, 1);   // 40 x 40 cells, one mark for every point
+    stars.draw(pool, random, 1.5);                         // on average 1.5 points per cell
+
+    const auto x = stars.x(0), y = stars.x(1), mass = stars.mark(0);
+    // #endregion points
+    check(stars.size() > 2100 && stars.size() < 2700, "points: 2400 expected");
+
+    // #region near-points
+    // mass within distance 1 of point p
+    const auto mass_near = [&](std::size_t p) {
+        const auto i = static_cast<cksim::index_t>(std::floor(x[p]));
+        const auto j = static_cast<cksim::index_t>(std::floor(y[p]));
+        double sum = 0;
+        for (int dj = -1; dj <= 1; ++dj)
+            for (int di = -1; di <= 1; ++di) {
+                const auto cell = stars.cell({cksim::wrap_index(i + di, 40), cksim::wrap_index(j + dj, 40)});
+                const auto [begin, end] = stars.in_cell(cell);
+                for (auto q = static_cast<std::size_t>(begin); q < static_cast<std::size_t>(end); ++q) {
+                    const double u = std::remainder(x[q] - x[p], 40.0);
+                    const double v = std::remainder(y[q] - y[p], 40.0);
+                    if (u * u + v * v < 1) sum += mass[q];
+                }
+            }
+        return sum;
+    };
+    // #endregion near-points
+    double near = 0, all = 0;
+    for (std::size_t p = 0; p < x.size(); ++p) {
+        near += mass_near(p);
+        for (std::size_t q = 0; q < x.size(); ++q) all += std::hypot(std::remainder(x[q] - x[p], 40.0), std::remainder(y[q] - y[p], 40.0)) < 1 ? mass[q] : 0;
+    }
+    check(std::abs(near - all) < 1e-9 * all, "points: the search by cells finds the same as a comparison of all pairs");
+
+    // #region keep-points
+    // only the cells that touch a disc of radius 8
+    cksim::RandomPoints<2> disc({{-8, -8}, {8, 8}});
+    disc.draw(pool, random, 1.5, 0, [](const cksim::Index<2>& i) {
+        const auto a = static_cast<double>(std::max(i[0], -i[0] - 1)), b = static_cast<double>(std::max(i[1], -i[1] - 1));
+        return a * a + b * b < 64;
+    });
+    // #endregion keep-points
+    check(disc.in_cell(disc.cell({-8, -8})).size() == 0 && disc.in_cell(disc.cell({5, 3})).size() == stars.in_cell(stars.cell({5, 3})).size(), "points: the same in another box, none outside the disc");
+}
+
 void cancel() {
     auto w = wave1d::travelling_wave(64);
     cksim::StepClock clock(0.5 / 64);
@@ -474,6 +522,7 @@ int main() {
     runge_kutta();
     runge_kutta_by_plane();
     vectors();
+    random_points();
     cancel();
     staggered();
     lattice();

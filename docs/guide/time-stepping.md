@@ -41,12 +41,13 @@ The result has the same bits as `step`. The function you pass is different:
 - It fills one plane, the cells with the same last index. `slope` has one axis less than the state.
 - It may read the whole state, but runs inside a chunk. It must not use the pool itself.
 - The state is a field without halo. Use the [mapped neighbours](fields.md#boundaries).
+- With many components, write one loop for each group of them, such as one per curl. If a loop reads and writes 12 components at once, they push each other out of the cache on grids with 64 or 128 cells per axis. With 64 on a Linux server, that made `step_by_plane` 2.5 times as slow as `step`.
 
-It pays off with several workers and a cheap slope. Measured with two curls per stage, 24 to 144 cells per axis, on a busy Apple M1 Max:
+It pays off with several workers and a cheap slope. Measured with two curls per stage, one loop each, 24 to 144 cells per axis, on a busy Apple M1 Max:
 
 | Workers | Time of `step` divided by time of `step_by_plane` |
 |---:|---:|
-| 1 | about 1 |
+| 1 | 1.1 to 1.3 |
 | 2 or 4 | 1.2 to 1.7 |
 
 With an expensive slope, such as one that couples 26 neighbours, there is little to gain.

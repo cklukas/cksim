@@ -110,9 +110,10 @@ TEST("rk4: fourth order on an oscillator with a driven term, identical for one, 
     CHECK(fine[0] == fine[n - 1]);
     for (int workers : {2, 4}) CHECK(solve(20, workers) == fine);
     WorkerPool pool(1);
-    std::vector<double> y(3);
-    Rk4 rk(4);
-    CHECK_ERROR(invalid_argument, rk.step(y, 0, 1, pool, rhs));
+    volatile std::size_t length = 3;   // volatile, or GCC 13 warns about the call that is refused
+    std::vector<double> y(length);
+    Rk4 rk(length + 1);
+    CHECK_ERROR(invalid_argument, rk.step(y, 0, 1, pool, [](double, std::span<const double>, std::span<double>) {}));
 }
 
 TEST("complex Runge-Kutta: the same bits as real and imaginary parts in a real vector, for every number of workers") {

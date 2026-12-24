@@ -37,6 +37,8 @@ Measured on an Apple M1 Max, one worker, in nanoseconds per site. The options ar
 
 A program that adds a random number to every site in every step became 1.6 to 2.1 times as fast as a whole, with the same output. With GCC, `at` is fast enough for uniform numbers.
 
+On Linux servers, x64 and ARM, `fill_normal` was 1.2 to 2 times as fast as `at`, but `fill_uniform` was not faster and on ARM even slower. The [benchmark](../development.md#benchmark) shows it for your machine.
+
 ## A new set for every step
 
 The second argument of `at` is a stream. Use it for the step, the sweep, or to tell apart several uses of one seed:

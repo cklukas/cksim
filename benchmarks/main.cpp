@@ -78,12 +78,14 @@ int main(int argc, char** argv) {
                 rk4.step_by_plane(std::span(y), both, 0, 0.1, pool, [&](double, const cksim::FieldView<const double, 3>& now, cksim::index_t k, const cksim::FieldView<double, 2>& slope) {
                     const std::span<const double> all(now.data(), y.size());
                     const cksim::FieldView<const double, 3> e(all.first(half), layout), f(all.subspan(half), layout);
+                    // One loop per curl. With 64 cells per axis, all 12 components in one loop would share too few cache lines.
                     cksim::for_each_in_plane(cksim::Boundary::periodic, grid.extents(), k, [&](const cksim::Cell3& c) {
-                        const auto a = cksim::curl_dual_at(f, c, 1.0), b = cksim::curl_primal_at(e, c, -1.0);
-                        for (int m = 0; m < 3; ++m) {
-                            slope(m, c.i, c.j) = a[static_cast<std::size_t>(m)];
-                            slope(m + 3, c.i, c.j) = b[static_cast<std::size_t>(m)];
-                        }
+                        const auto a = cksim::curl_dual_at(f, c, 1.0);
+                        for (int m = 0; m < 3; ++m) slope(m, c.i, c.j) = a[static_cast<std::size_t>(m)];
+                    });
+                    cksim::for_each_in_plane(cksim::Boundary::periodic, grid.extents(), k, [&](const cksim::Cell3& c) {
+                        const auto b = cksim::curl_primal_at(e, c, -1.0);
+                        for (int m = 0; m < 3; ++m) slope(m + 3, c.i, c.j) = b[static_cast<std::size_t>(m)];
                     });
                 });
         });

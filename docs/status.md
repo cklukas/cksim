@@ -4,7 +4,7 @@ description: Which work packages are done, what was tested on which system, and 
 ---
 # Status
 
-Version 0.1.0, 22 December 2026.
+Version 0.2.0, 24 December 2026.
 
 | Package | State | Evidence |
 |---|---|---|
@@ -18,6 +18,7 @@ Version 0.1.0, 22 December 2026.
 | SIM-07 pinned integration | done | commit `409118b` passed all 17 checks of the research repository, which pins a full commit and records its comparisons |
 | SIM-08 4D lattice, ensemble restart | done | `sites`, comparison with the research simulation Stage 19C |
 | Requests from Stage 20E | done | `grid`, `step`, `checkpoint`, `random`: neighbours by offset, complex values, loading into vectors, random numbers by site |
+| Speed and vectors | done | `random`, `step`, `vector_ops`, benchmark: many random numbers at once, Runge-Kutta by plane, vector operations, inlining with GCC |
 | SIM-09, SIM-10 | open | only when needed |
 
 ## Checked
@@ -31,9 +32,9 @@ Version 0.1.0, 22 December 2026.
 | Ubuntu 24.04, x64 | GCC 13.3.0 | passed | passed | passed | GitHub |
 | Ubuntu 24.04, x64 | Clang 18.1.3 | passed | | | GitHub |
 | Ubuntu 24.04, ARM | GCC 13.3.0 | passed | | | GitHub |
-| macOS 26, ARM | Apple clang 21.0.0 | passed | | | GitHub, optional |
+| macOS 26, ARM | Apple clang 21.0.0 | passed, version 0.1.0 | | | GitHub, on demand |
 
-"Passed" means all tests: ten in a release build, nine with a sanitizer, where `installed_consumer` is left out. The [continuous integration](development.md#continuous-integration) repeats its rows on every push and publishes this page only if they pass, apart from the optional one.
+"Passed" means all tests: eleven in a release build, ten with a sanitizer, where `installed_consumer` is left out. The [continuous integration](development.md#continuous-integration) repeats its rows on every push and publishes this page only if they pass, apart from the one on demand.
 
 The comparisons below were made on macOS. Commit `5505e15` passed all 24 checks of the research repository, with the same results as `2828e16`, the commit pinned there.
 
@@ -49,5 +50,4 @@ The full comparison, with larger grids and every saved run, belongs to the resea
 ## Not checked
 
 - Whether Linux gives the same bits as macOS. The tests pass there, but the mathematical functions of the system may round differently.
-- Speed with GCC. The forced inlining of cell bodies is written for Clang.
 - A power failure during a save. Interruption was tested by exceptions at every stage and by killing the process.

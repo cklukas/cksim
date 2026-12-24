@@ -5,8 +5,8 @@
 # them under the address and the thread sanitizer. CKSim needs CMake, a
 # C++20 compiler and the standard library, so nothing else is installed or checked
 # out. Compilers are named, because an image may change its default. The site is
-# published by pages.yml after this workflow has passed. macOS is optional and has
-# its own workflow, macos.yml. .ckgit/ci.yml does the same work on the owner's own
+# published by pages.yml after this workflow has passed. macOS has its own workflow,
+# macos.yml, which is started by hand. .ckgit/ci.yml does the same work on the owner's own
 # Git server.
 name: ci
 
@@ -44,11 +44,13 @@ jobs:
         run: |
           ${{ matrix.cxx }} --version
           cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_BUILD_TYPE=Release \
-            -DCKSIM_WERROR=ON -DCKSIM_SOURCE_REVISION=${{ github.sha }}
+            -DCKSIM_WERROR=ON -DCKSIM_BUILD_BENCHMARKS=ON -DCKSIM_SOURCE_REVISION=${{ github.sha }}
       - name: Build
         run: cmake --build build --parallel 4
       - name: Test
         run: ctest --test-dir build --parallel 2
+      - name: Benchmark, for information
+        run: cd build && benchmarks/cksim_benchmark 64 5 4
 
   sanitize:
     strategy:

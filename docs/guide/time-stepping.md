@@ -30,6 +30,27 @@ The flag is tested between steps, so the state always belongs to a complete step
 
 Several fields can share the flat vector through [views](fields.md#views-of-existing-storage). `ComplexRk4` does the same for [complex values](complex-values.md). Methods with error control belong to CKMath.
 
+## Runge-Kutta plane by plane
+
+`step` runs through memory twice per stage: once for the slopes, once for the update. `step_by_plane` updates each plane while its slopes are still in the cache:
+
+<<< @/examples/guide/main.cpp#by-plane{cpp}
+
+The result has the same bits as `step`. The function you pass is different:
+
+- It fills one plane, the cells with the same last index. `slope` has one axis less than the state.
+- It may read the whole state, but runs inside a chunk. It must not use the pool itself.
+- The state is a field without halo. Use the [mapped neighbours](fields.md#boundaries).
+
+It pays off with several workers and a cheap slope. Measured with two curls per stage, 24 to 144 cells per axis, on a busy Apple M1 Max:
+
+| Workers | Time of `step` divided by time of `step_by_plane` |
+|---:|---:|
+| 1 | about 1 |
+| 2 or 4 | 1.2 to 1.7 |
+
+With an expensive slope, such as one that couples 26 neighbours, there is little to gain.
+
 ## Runge-Kutta and waves
 
 `Rk4` does not conserve the norm of a wave. With the frequency $\omega$ and the step $\Delta t$ it changes these amounts per step:

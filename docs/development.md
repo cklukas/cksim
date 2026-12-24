@@ -10,15 +10,15 @@ Run all tests in three builds:
 
 | Build | Options | Tests |
 |---|---|---:|
-| Release | `-DCMAKE_BUILD_TYPE=Release -DCKSIM_WERROR=ON` | 10 |
-| Address and undefined behavior | the same and `-DCKSIM_SANITIZE=ON` | 9 |
-| Threads | the same and `-DCKSIM_SANITIZE_THREAD=ON` | 9 |
+| Release | `-DCMAKE_BUILD_TYPE=Release -DCKSIM_WERROR=ON` | 11 |
+| Address and undefined behavior | the same and `-DCKSIM_SANITIZE=ON` | 10 |
+| Threads | the same and `-DCKSIM_SANITIZE_THREAD=ON` | 10 |
 
 A sanitizer build has no `installed_consumer` test. If it lists one, the option did not arrive.
 
 | Test | Checks |
 |---|---|
-| `grid`, `parallel`, `step`, `stagger`, `checkpoint`, `sites`, `random` | the public parts, see [Design](design.md#public-parts) |
+| `grid`, `parallel`, `step`, `stagger`, `checkpoint`, `sites`, `random`, `vector_ops` | the public parts, see [Design](design.md#public-parts) |
 | `guide` | the code shown in the guide |
 | `metadata` | license lines, and the same version in `CITATION.cff` |
 | `installed_consumer` | an installed and moved CKSim in a separate project |
@@ -36,11 +36,17 @@ Every push to `main` is built twice, on GitHub and on the owner's own Git server
 
 | Job | Runner | Does |
 |---|---|---|
-| `linux-x64-gcc`, `linux-x64-clang` | Ubuntu 24.04 on x64 | release build with GCC 13 and Clang 18, all tests |
-| `linux-arm64-gcc` | Ubuntu 24.04 on ARM | release build with GCC 13, all tests |
+| `linux-x64-gcc`, `linux-x64-clang` | Ubuntu 24.04 on x64 | release build with GCC 13 and Clang 18, all tests, then the benchmark |
+| `linux-arm64-gcc` | Ubuntu 24.04 on ARM | release build with GCC 13, all tests, then the benchmark |
 | `address-sanitizer`, `thread-sanitizer` | Ubuntu 24.04 on x64 | all tests under each sanitizer |
 
-The same tests run on macOS 26 with Apple clang in `.github/workflows/macos.yml`. That build is optional: GitHub's macOS machines are sometimes not available, so nothing waits for it.
+The benchmark prints its numbers and has no limit to pass. The machines are shared, so compare only numbers of one run.
+
+The same tests run on macOS 26 with Apple clang in `.github/workflows/macos.yml`, but only on demand, because GitHub's macOS machines are often not available:
+
+```sh
+gh workflow run macos
+```
 
 After `ci.yml` has passed, `.github/workflows/pages.yml` builds this site and publishes it to [GitHub Pages](https://cklukas.github.io/cksim/).
 
@@ -80,6 +86,14 @@ Both servers publish the site after all their jobs have passed.
 
 Every source file starts with two lines, the copyright and `SPDX-License-Identifier: MIT`. A new version number goes into `CMakeLists.txt` and, with its date, into `CITATION.cff`. The test `metadata` fails if a file lacks its lines or the two numbers differ.
 
+## Benchmark
+
+`-DCKSIM_BUILD_BENCHMARKS=ON` builds `benchmarks/cksim_benchmark`. It prints one JSON object with the speed of time stepping, random numbers, vector operations and restart files.
+
+```sh
+build/benchmarks/cksim_benchmark 96 5 4    # cells per axis, repeats, most workers
+```
+
 ## Publishing
 
 CKSim is on [GitHub](https://github.com/cklukas/cksim) and on the owner's own Git server. Both get the same `main`:
@@ -89,3 +103,5 @@ ckgit publish --name cksim --branch main --no-tags --dry-run --verbose .
 ckgit publish --name cksim --branch main --no-tags --yes .
 git push origin main
 ```
+
+A release gets a tag on GitHub, such as `v0.2.0`, and its notes list what changed for programs that use CKSim.

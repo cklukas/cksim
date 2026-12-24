@@ -6,7 +6,7 @@ description: The rules for what belongs in CKSim, and for each public part its o
 
 CKSim was extracted from the simulation programs of a research project. Those programs repeat the same infrastructure in up to 21 copies. This document says for each public part where it comes from, what it assumes, who uses it and which test must pass.
 
-"52C" is a 1D two-field simulation in a moving interval. "Stage 3" is a 3D staggered field simulation with a fourth-order Runge-Kutta step. "Stage 19C" is a Monte Carlo simulation on a 4D periodic lattice. "Stage 20E" moves two-component waves on a 3D periodic lattice. It was written directly on CKSim and led to `Cell3::x`, `ComplexRk4`, `SiteRandom` and complex values in restart files.
+"52C" is a 1D two-field simulation in a moving interval. "Stage 3" is a 3D staggered field simulation with a fourth-order Runge-Kutta step. "Stage 19C" is a Monte Carlo simulation on a 4D periodic lattice. "Stage 20E" moves two-component waves on a 3D periodic lattice. It was written directly on CKSim and led to `Cell3::x`, `ComplexRk4`, `SiteRandom` and complex values in restart files. Later programs are described by what they compute.
 
 ## Rules
 
@@ -32,7 +32,10 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 | `StepClock`, `TimeRule`, `Observer`, `run_until` (`step.hpp`) | time loops of all solvers | fixed step. Observers read | 52C, Stage 3 | `test_step`: cadence, cancellation leaves a complete step, both time rules |
 | `kick_drift_kick` | 52C and other wave solvers | on entry the force belongs to the current position | 52C, wave example | `test_step`: second order, reversed wave fails |
 | `Rk4`, `ComplexRk4` | at least 8 separate Runge-Kutta loops | one flat state vector | Stage 3, Stage 20E | `test_step`: fourth order in both components, complex state equals pairs of real numbers, loss of norm and phase of a wave against the formula |
-| `SiteRandom`, `RandomSequence` (`random.hpp`) | separate generators in several programs | sites and streams below 2^48, not for cryptography | none yet | `test_random`: published values of Philox 4x32-10, distribution, no correlation between neighbours, same field for every order and number of workers |
+| `BasicRk4::step_by_plane` | the step above, whose vector updates took half the time of a Maxwell field | a field without halo. The slope reads the state only | benchmark, copy of Stage 20E, same output | `test_step`: the bits of `step` for two to four axes, real and complex, one to four workers. Other layouts refused |
+| `SiteRandom`, `RandomSequence` (`random.hpp`) | separate generators in several programs | sites and streams below 2^48, not for cryptography | four programs | `test_random`: published values of Philox 4x32-10, distribution, no correlation between neighbours, same field for every order and number of workers |
+| `SiteRandom::fill_uniform`, `fill_normal` | one call per site in a lattice program, a hand-written version for four sites in another | consecutive sites, at most two numbers each | copy of the first program, same output | `test_random`: the bits of `at` for all lengths, sites beyond 2^32 and the last site |
+| `inner`, `add_scaled`, `scale`, `copy` (`vector_ops.hpp`) | the same four loops in an eigenvalue solver with vectors of 8 million complex numbers | contiguous vectors of `double` or `std::complex<double>` | requested by that solver | `test_vector_ops`: against plain loops, lengths around the chunk size, same bits for one to four workers |
 | `curl_*`, `divergence_*` (`stagger.hpp`) | Stage 3 | equal spacing along all axes | Stage 3 | `test_stagger`: order, divergence of a curl near rounding, a shifted component must fail |
 | `Identity` (`identity.hpp`) | parameter comparison in two solvers | single-line keys and values | 52C, Stage 3, Stage 19C | `test_checkpoint`: round trip, every difference named |
 | `save_checkpoint`, `Checkpoint` (`checkpoint.hpp`) | two checkpoint implementations | POSIX, one writer per path | 52C, Stage 3, Stage 19C | `test_checkpoint`: split run equals whole run, damage and truncation at every part refused, interruption at every stage keeps the previous file |
@@ -51,13 +54,19 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 
 **Curl evaluated per cell.** A caller such as Stage 3 combines a curl with damping, a material law and its own neighbour rule in one pass over memory. The whole-field versions are built from the same functions.
 
-**Forced inlining of cell bodies.** A traversal calls the body for the first, the inner and the last cell. With a large body, clang then stopped inlining, and Stage 3 ran at 60 percent of its speed. The calls carry an attribute that changes no result.
+**Forced inlining of cell bodies.** A traversal calls the body for the first, the inner and the last cell. With a large body, clang then stopped inlining, and Stage 3 ran at 60 percent of its speed. The calls carry an attribute that changes no result. GCC has no such attribute for a call, so there the traversal itself asks for it. At `-O2` that halves the time of a curl, at `-O3` GCC inlines anyway.
 
 **One file per chain.** An ensemble is a set of chains that know nothing of each other. A chain saves its random generator, its unfinished block and its number of updates into its own file, so any worker can continue it. The update count is no time, and a restart file of a chain stores time 0. The generator, the update and the measured channels stay with the experiment.
 
 **Two colours need even extents.** With an odd periodic extent two sites of the same colour touch across the boundary. `two_colour_order` refuses that instead of returning an order that breaks the update.
 
 **Random numbers from a counter.** A generator with a state gives other numbers when the order of the sites changes. That would break the promise about workers. Philox computes them from seed, site and stream, so there is no state to share or to save. CKMath leaves random numbers to its callers on purpose, so they are here. Stage 19C keeps its own generator, because its results depend on it.
+
+**Many random numbers in the compiled part.** The loop over 64 sites is fast only if the compiler uses vector instructions, and small changes of its form decide that. It is therefore compiled once with the library and not again in every program. `normal()` shares its last step with `fill_normal`, so both give the same bits.
+
+**Two forms of the Runge-Kutta step.** `step` accepts any state and any slope. `step_by_plane` is faster with several workers, but needs a field and a slope that works on one plane. Both do the same arithmetic in the same order for every number.
+
+**A sum with eight lanes.** `inner` adds every eighth product into the same partial sum. That order is part of the definition, so vector instructions do not change the result.
 
 **Complex numbers stay complex.** C++ allows a complex array to be read as real numbers, but not the reverse. `ComplexRk4` therefore owns complex work arrays and updates them as real numbers, which keeps the arithmetic of `Rk4`.
 
@@ -68,4 +77,6 @@ CKSim was extracted from the simulation programs of a research project. Those pr
 | Need | Condition for adding it |
 |---|---|
 | Weighted grids and radial coordinates | a second radial evolution that needs them |
-| Vector instructions, GPU | a benchmark that shows the need |
+| Hand-written vector instructions, GPU | a benchmark that shows the need |
+| Motion of a few bodies with error control | a decision whether it belongs here or to CKMath. Two programs have their own version |
+| Points scattered in space, pairs of states that differ in one bit | a second user |

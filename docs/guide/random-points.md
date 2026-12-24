@@ -18,7 +18,18 @@ Space is divided into cells of size 1, and `draw` takes the average number of po
 | `in_cell(cell)` | the points of one cell as a range of numbers |
 | `cell({i, j})` | number of a cell, with the first axis fastest |
 
-`RandomPoints<3, float>` stores single precision. A point never leaves its cell by rounding, so `std::floor(x)` always gives the right cell.
+`RandomPoints<3, float>` stores single precision. A point never leaves its cell by rounding, so `std::floor(x)` always gives the right cell. If you round `double` coordinates to `float` yourself, a few of them can land in the next cell.
+
+Positions in `float` get coarser with the distance from the origin. This is how many different places a cell has at the far end of an axis:
+
+| Cells along the axis, from 0 | Places per cell with `float` |
+|---|---|
+| 64 | 262,144 |
+| 4,096 | 4,096 |
+| 65,536 | 256 |
+| 4,194,304, the limit | 4 |
+
+Use `double`, the default, for long axes. With 65,536 cells it still has more than 10^11 places per cell.
 
 ## Find the near points
 

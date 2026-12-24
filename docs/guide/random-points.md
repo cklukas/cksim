@@ -40,6 +40,6 @@ If only a part of the box is needed, name its cells. The others stay empty:
 
 - The number of workers does not change the points. With four workers, drawing in three dimensions was about three times as fast as with one.
 - The average per cell can be at most 500. Choose smaller cells for more.
-- Along each axis, cells lie between -2^23 and 2^23 in two dimensions, 2^15 in three and 2^11 in four. In one dimension the limit is 2^47. With `float` it is never above 2^22.
+- Cells can be this far from the origin along each axis: 2^47 in one dimension, 2^23 in two, 2^15 in three and 2^11 in four. With `float` it is at most 2^22.
 - `draw` replaces all points. For new points in every step, count the [stream](random-numbers.md#a-new-set-for-every-step) up.
 - The points use the numbers of `SiteRandom` at `RandomPoints<Rank>::site(cell)`. If you need more numbers for a cell, take another stream.

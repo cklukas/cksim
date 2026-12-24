@@ -324,8 +324,10 @@ void random_points() {
     // #region points
     cksim::WorkerPool pool(4);
     const cksim::SiteRandom random(47108);
-    cksim::RandomPoints<2> stars({{0, 0}, {40, 40}}, 1);   // 40 x 40 cells, one mark for every point
-    stars.draw(pool, random, 1.5);                         // on average 1.5 points per cell
+    // 40 x 40 cells, one mark for every point
+    cksim::RandomPoints<2> stars({{0, 0}, {40, 40}}, 1);
+    // on average 1.5 points per cell
+    stars.draw(pool, random, 1.5);
 
     const auto x = stars.x(0), y = stars.x(1), mass = stars.mark(0);
     // #endregion points
@@ -339,9 +341,11 @@ void random_points() {
         double sum = 0;
         for (int dj = -1; dj <= 1; ++dj)
             for (int di = -1; di <= 1; ++di) {
-                const auto cell = stars.cell({cksim::wrap_index(i + di, 40), cksim::wrap_index(j + dj, 40)});
-                const auto [begin, end] = stars.in_cell(cell);
-                for (auto q = static_cast<std::size_t>(begin); q < static_cast<std::size_t>(end); ++q) {
+                const cksim::Index<2> at{cksim::wrap_index(i + di, 40),
+                                         cksim::wrap_index(j + dj, 40)};
+                const cksim::Range points = stars.in_cell(stars.cell(at));
+                for (auto n = points.begin; n < points.end; ++n) {
+                    const auto q = static_cast<std::size_t>(n);
                     const double u = std::remainder(x[q] - x[p], 40.0);
                     const double v = std::remainder(y[q] - y[p], 40.0);
                     if (u * u + v * v < 1) sum += mass[q];
@@ -361,7 +365,7 @@ void random_points() {
     // only the cells that touch a disc of radius 8
     cksim::RandomPoints<2> disc({{-8, -8}, {8, 8}});
     disc.draw(pool, random, 1.5, 0, [](const cksim::Index<2>& i) {
-        const auto a = static_cast<double>(std::max(i[0], -i[0] - 1)), b = static_cast<double>(std::max(i[1], -i[1] - 1));
+        const auto a = std::max(i[0], -i[0] - 1), b = std::max(i[1], -i[1] - 1);
         return a * a + b * b < 64;
     });
     // #endregion keep-points

@@ -36,13 +36,14 @@ Version 0.2.0, 24 December 2026.
 
 "Passed" means all tests: eleven in a release build, ten with a sanitizer, where `installed_consumer` is left out. The [continuous integration](development.md#continuous-integration) repeats its rows on every push and publishes this page only if they pass, apart from the one on demand.
 
-The comparisons below were made on macOS. Commit `5505e15` passed all 24 checks of the research repository, with the same results as `2828e16`, the commit pinned there.
+The comparisons below were made on macOS. Commit `b516b95` passed all 24 checks of the research repository, with the same results as `2828e16`, the commit pinned there.
 
 - Wave example, relative error at t = 0.25: 8.47e-4 with 64 cells, 2.12e-4 with 128, 5.29e-5 with 256. Order 2.00. A wave started in the wrong direction has an error of 2.
 - 52C on CKSim against the original program in the same process: all 18 runs agree in every bit of five results and in every line of the traces, also after a stop and restart from a file. A change in the last bit of one starting value is detected.
 - Stage 3 on CKSim against the original in lockstep, 40 and 48 cells per axis, Maxwell and Born-Infeld, absorbing and periodic boundary: every bit of both fields, of the energy outflow and of all extreme values agrees, also after a restart. Sums over the lattice agree to 4e-14, because planes are added separately. A curl shifted by one cell is detected.
 - Stage 19C on CKSim against the original in the same process, on 8^3 x 8 and 6^3 x 8 sites with hot and ordered starts: every block and every measured series agrees in every bit. Four chains stopped at different counts, three of them inside a block, continue in a new process on other workers with the same bits. Another seed or coupling is refused.
-- Stage 20E, written directly on CKSim: one and four workers and a restarted run agree in every bit. Rewritten with complex fields, `ComplexRk4`, neighbours by offset and loading into a vector, it still gives the same bits.
+- Stage 20E, written directly on CKSim: one and four workers and a restarted run agree in every bit. Rewritten with complex fields, `ComplexRk4`, neighbours by offset and loading into a vector, it still gives the same bits. The same holds with `step_by_plane`.
+- A lattice program with a random number for every site and step: rewritten with `fill_uniform`, it writes the same output in three settings.
 - Time and memory against the originals are measured in the research repository and stored there with the commit they belong to (`results/cksim/benchmark.json`).
 
 The full comparison, with larger grids and every saved run, belongs to the research repository too. It names the CKSim commit it used.
